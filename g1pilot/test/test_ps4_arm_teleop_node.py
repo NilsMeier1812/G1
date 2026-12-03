@@ -59,7 +59,8 @@ def rig(request):
         node = rclpy.create_node("ps4_real_probe")
         got = {k: [] for k in ("goal_left", "goal_right", "enabled", "balance", "estop",
                                "hand_right", "hand_left", "feedback", "status", "walk",
-                               "markers", "full", "shared", "arm_cmd", "seq_next")}
+                               "markers", "full", "shared", "arm_cmd", "seq_next",
+                               "box_lock")}
         sub = lambda t, typ, key: node.create_subscription(   # noqa: E731
             typ, t, lambda m: got[key].append((time.monotonic(), m)), 50)
         sub("/g1pilot/hand_goal/left", PoseStamped, "goal_left")
@@ -78,6 +79,7 @@ def rig(request):
         sub("/g1pilot/ps4/markers", MarkerArray, "markers")
         sub("/g1pilot/arm_command", String, "arm_cmd")
         sub("/g1pilot/sequence/next", Bool, "seq_next")
+        sub("/g1pilot/box_lock", String, "box_lock")
         pub_cmd_status = node.create_publisher(String, "/g1pilot/arm_command/status", 10)
         pub_joy = node.create_publisher(Joy, "/g1pilot/ps4/joy", 10)
         pub_estop = node.create_publisher(Bool, "/g1pilot/emergency_stop", 10)
@@ -92,6 +94,9 @@ def rig(request):
                                  qos_latched)
         pub_shared = node.create_publisher(String, "/g1pilot/teleop_state", qos_latched)
         pub_seq = node.create_publisher(String, "/g1pilot/sequence/state", qos_latched)
+        pub_box = node.create_publisher(String, "/g1pilot/box_lock/status", qos_latched)
+        pub_cmd_pose = {s_: node.create_publisher(PoseStamped, f"/g1pilot/hand_cmd_pose/{s_}", 10)
+                        for s_ in ("left", "right")}
 
         tfb = StaticTransformBroadcaster(node)
         tfs = []
@@ -108,7 +113,18 @@ def rig(request):
         state.update({"axes": [0.0] * L.NUM_AXES, "buttons": [0] * L.NUM_BUTTONS, "run": True})
 
         def joy_loop():
+            k = 0
             while state["run"]:
+                k += 1
+                if state.get("cmd_pose") and k % 3 == 0:
+                    # wie arm_controller: kommandierte Handposen (~17 Hz)
+                    for s_, (x, y, z) in HAND.items():
+                        ps = PoseStamped()
+                        ps.header.frame_id = "pelvis"
+                        ps.pose.position.x, ps.pose.position.y = x, y
+                        ps.pose.position.z = z
+                        ps.pose.orientation.w = 1.0
+                        pub_cmd_pose[s_].publish(ps)
                 m = Joy()
                 m.axes = [float(a) for a in state["axes"]]
                 m.buttons = [int(b) for b in state["buttons"]]
@@ -138,6 +154,8 @@ def rig(request):
         rig.start = lambda: pub_start.publish(Bool(data=True))
         rig.gui_walk = lambda: pub_gui_walk.publish(Bool(data=True))
         rig.onboard = lambda fsm: pub_onboard.publish(String(data=json.dumps({"fsm": fsm})))
+        rig.box_status = lambda **st: pub_box.publish(String(data=json.dumps(
+            dict({"t": time.time()}, **st))))
         rig.seq_state = lambda st: pub_seq.publish(String(data=json.dumps(
             {"state": st, "name": "Kiste", "step": 1, "n": 3, "mode": "step"})))
 
@@ -778,3 +796,74 @@ def test_quickslot_rejected_rumbles_and_frees_sticks(qs_store, rig):
     rig.cmd_status(id="", state="rejected", source="pose_store", reason="Arme nicht aktiviert")
     assert wait_for(lambda: rig.status().get("qs_busy") is False, 2.0)
     assert any(r and r["ms"] >= 600 for r in rumbles(n))
+
+
+def _box_msgs(rig):
+    return [json.loads(m.data) for _, m in rig.got["box_lock"]]
+
+
+def test_box_mode_dpad_lock_jog_limit_release(rig):
+    """BOX (Nils 2026-12-03): Steuerkreuz ↑ in BEIDE rastet ein (auf den
+    kommandierten Haenden), ein Stick bewegt beide Haende starr, Grenze vom
+    arm_controller haelt beide, ↑ loest."""
+    g = rig.got
+    rig.state["cmd_pose"] = True
+    rig.press(L.R2)
+    assert wait_for(lambda: any(m.data for _, m in g["enabled"]))
+    rig.press(L.DPAD_UP)
+    assert wait_for(lambda: rig.status().get("selection") == "both")
+    rig.press(L.DPAD_UP)
+    assert wait_for(lambda: rig.status().get("selection") == "box")
+    assert wait_for(lambda: any(m.get("active") for m in _box_msgs(rig)))
+    assert _box_msgs(rig)[-1]["source"] == "controller"
+    rig.box_status(state="locked", reason="von controller")
+    time.sleep(0.2)
+    n_lock = len(_box_msgs(rig))
+    # Linker Stick vor: BEIDE Haende gleich weit vor (Vorlauf-Deckel 4 cm)
+    t0 = time.monotonic()
+    rig.state["axes"][L.LY] = 1.0
+    time.sleep(1.5)
+    gl, gr = goals_since(rig, "left", t0), goals_since(rig, "right", t0)
+    assert len(gl) > 10 and len(gr) > 10
+    dl = gl[-1].pose.position.x - HAND["left"][0]
+    dr = gr[-1].pose.position.x - HAND["right"][0]
+    assert dl == pytest.approx(0.04, abs=0.005) and dr == pytest.approx(dl, abs=1e-6)
+    assert gl[-1].pose.position.y == pytest.approx(HAND["left"][1], abs=1e-6)
+    # Grenze vom arm_controller: beide halten an der kommandierten Box, Rumble
+    t1 = time.monotonic()
+    rig.box_status(state="limit", side="right", reason="Arm an seiner Grenze",
+                   err_mm=5.4, err_deg=0.3)
+    time.sleep(0.6)
+    after_l = goals_since(rig, "left", t1 + 0.3)
+    assert after_l, "keine Halte-Ziele nach der Grenze"
+    assert after_l[-1].pose.position.x == pytest.approx(HAND["left"][0], abs=1e-6)
+    assert [m for t, m in g["feedback"] if t >= t1 and "rumble" in m.data]
+    rig.state["axes"][L.LY] = 0.0
+    time.sleep(0.4)
+    assert len(_box_msgs(rig)) == n_lock, "bestaetigte Box nicht erneut anfordern"
+    # Kreis (Hand oeffnen) in BOX gesperrt
+    t2 = time.monotonic()
+    rig.press(L.CIRCLE)
+    assert not [m for t, m in g["hand_left"] + g["hand_right"] if t >= t2]
+    # ↑ loest
+    rig.press(L.DPAD_UP)
+    assert wait_for(lambda: rig.status().get("selection") == "both")
+    assert wait_for(lambda: _box_msgs(rig)[-1].get("active") is False)
+
+
+def test_box_rejected_by_controller_falls_back_to_both(rig):
+    rig.state["cmd_pose"] = True
+    rig.press(L.R2)
+    rig.press(L.DPAD_UP)
+    rig.press(L.DPAD_UP)
+    assert wait_for(lambda: rig.status().get("selection") == "box")
+    rig.box_status(state="rejected", reason="Arme nicht uebernommen")
+    assert wait_for(lambda: rig.status().get("selection") == "both")
+
+
+def test_box_without_commanded_poses_refused(rig):
+    rig.press(L.DPAD_UP)
+    rig.press(L.DPAD_UP)
+    time.sleep(0.3)
+    assert rig.status().get("selection") == "both"
+    assert not any(m.get("active") for m in _box_msgs(rig))

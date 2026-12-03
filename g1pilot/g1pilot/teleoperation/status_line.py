@@ -177,6 +177,9 @@ def ps4_text(status, age_s, sim=False, walk=None, device=None):
     if status.get("speed_req") not in (None, speed):
         speed += " (max.)"     # GUI wollte schneller, Controller-Grenze max_speed
     color = _hex(COLORS[sel]) if sel in COLORS else GREY
+    if sel == "box":
+        return (f"{c}: BOX – beide Hände gekoppelt · {mode} · {speed} "
+                "(Steuerkreuz ↑ = lösen)"), color
     return f"{c}: Hand {label} · {mode} · {speed}", color
 
 
@@ -244,6 +247,8 @@ def walk_tile_hint(state, age_s):
 PS4_HELP = (
     ("Steuerkreuz links / rechts", "Hand LINKS / RECHTS auswählen"),
     ("Steuerkreuz hoch / runter", "BEIDE Hände / BEIDE gespiegelt"),
+    ("Steuerkreuz hoch in BEIDE", "BOX: beide Hände starr gekoppelt (LED pink), Sticks bewegen/"
+                                  "drehen die Box um ihre Mitte, Kreis gesperrt · nochmal hoch = lösen"),
     ("Dreieck", "Umschalten Verschieben ↔ Drehen"),
     ("Linker Stick", "Verschieben: vor/zurück + links/rechts · Drehen: kippen + schwenken"),
     ("Rechter Stick", "Verschieben: hoch/runter · Drehen: rollen"),
@@ -279,7 +284,8 @@ def ps4_help(status=None):
 # Gruppen fuer das Belegungs-Fenster: (Titel, Icon, Farbschluessel, Tasten).
 PS4_HELP_GROUPS = (
     ("Hand wählen und bewegen", "hand", "manip",
-     ("Steuerkreuz links / rechts", "Steuerkreuz hoch / runter", "Dreieck", "Linker Stick",
+     ("Steuerkreuz links / rechts", "Steuerkreuz hoch / runter", "Steuerkreuz hoch in BEIDE",
+      "Dreieck", "Linker Stick",
       "Rechter Stick", "L1 / R1", "Kreis / Viereck", "Kreuz")),
     ("Modus und Gehen", "footprints", "walk", ("L2 drücken", "L2 halten", "R2 drücken")),
     ("Hüfte", "rotate-cw", "waist", ("R2 halten + rechter Stick links/rechts", "R2 halten + R3")),

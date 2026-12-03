@@ -23,7 +23,7 @@ Funktion hat genau einen Platz, und alles wächst mit der Fenstergröße mit
 ├──────── Linie in Modusfarbe ─────────────────────────────────┤  ( NOT-HALT ) │
 │ [ ARME | HÄNDE ]                          [Bewegung stoppen] │ [VOLL-NOTAUS] │
 │ ┌ Hand bewegen ─────────────┐ ┌ Abläufe ───────────────────┐ │ STARTLEISTE   │
-│ │ Arm [L|R|Beide|Gespiegelt]│ │ [Am Stück|Schritt] [Weiter]│ │ G1: Walk …    │
+│ │ Arm [L|R|Beide|Spieg.|Box]│ │ [Am Stück|Schritt] [Weiter]│ │ G1: Walk …    │
 │ │ Tempo [Langsam|Normal|…]  │ │ (Suche ab 9 Abläufen)      │ │ [Start]       │
 │ │ VERSCHIEBEN    DREHEN     │ │ [Ablauf][Ablauf][Ablauf]   │ │ [Damp]        │
 │ │  ( ◎ ) ▯      ( ◎ ) ▯     │ │ [Ablauf][Ablauf] …  scrollt│ │ [Preparation] │
@@ -238,6 +238,19 @@ steht oben neben *G1 · SIM* bzw. *G1 · REAL* (z. B. *G1 · REAL · Hand haken*
 - **Bewegung stoppen** (oben rechts) sendet `/g1pilot/pose_store/cancel`.
 - **Hand bewegen**: zwei Joysticks mit Schieber (VERSCHIEBEN, DREHEN), Arm-
   und Tempo-Auswahl wie am Controller. Die Joysticks wachsen mit der Breite.
+  Arm und Tempo stehen seit 2026-12-03 untereinander (mit dem fünften
+  Knopf war die Karte nebeneinander zu breit).
+- **Arm »Box«** (neu 2026-12-03): beide Hände starr gekoppelt, die
+  Joysticks bewegen und drehen die Box um die Mitte zwischen den Händen
+  (VERSCHIEBEN wie gewohnt, DREHEN: kippen/schwenken = nicken/gieren der
+  Box, Schieber = rollen). Statusleiste pink „Box eingerastet“. Erst die
+  Hände an die Kiste und zudrücken (z. B. mit *Gespiegelt*), dann *Box*
+  wählen — der Druck bleibt erhalten. Kommt ein Arm nicht weiter, halten
+  beide („Box-Grenze: … beide halten“), loslassen und andere Richtung.
+  Lehnt der arm_controller ab (Arme nicht übernommen, GEHEN), springt die
+  Auswahl zurück auf *Beide*. Am Controller dasselbe mit Steuerkreuz ↑
+  zweimal, beide Seiten zeigen dieselbe Auswahl. Einzelheiten und Bereiche:
+  [11-A-Controller.md](11-A-Controller.md#box-modus-steuerkreuz--zweimal).
 - **Hüfte** (unten in *Hand bewegen*, neu 2026-11-17): zeigt den Stand
   („Hüfte 12° links“). Der **waagrechte Schieber** dreht den Oberkörper
   (nach links ziehen = links drehen, proportional, loslassen = steht), genau
