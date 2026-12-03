@@ -188,11 +188,13 @@ Richtung. Der arm_controller prüft das selbst: weichen die Hände mehr als
 drehen**, R2 halten + rechter Stick, die Box dreht mit), Rollen ±20°,
 Kippen −33° … +90°, Verschieben mehrere cm in jede Richtung.
 
-**Wie fest drücken?** Real hält ein Arm mit `kp` 60 nur etwa **0,3–0,4 N je
-mm** Vordruck. In der Sim (Kiste 1,5 kg, Reibung 0,6) braucht es rund
-**3 cm Zudrücken je Hand** (≈ 10 N), damit sie bei allen Bewegungen sitzt;
-1 cm (≈ 4 N) reicht nicht. Messwerte: `analysen/box_lock_sim.md` im
-Projektordner.
+**Wie fest drücken?** Real drückt ein Arm mit `kp` 60 nur etwa **0,34 N je
+mm** Vordruck. In der Sim (MuJoCo, echte IK-Kette, Real-Gains) hält eine
+**1-kg-Kiste erst mit 3–4 cm Zudrücken je Hand** (10–14 N), 1–2 cm reichen
+nicht; **2 kg hält mit den Real-Gains gar nicht** (mit den Sim-Gains ab
+3–4 cm). Hält sie, rutscht sie bei allen Box-Bewegungen nur 2–5 mm / 2–5°.
+Also: in *Gespiegelt* die Hände 3–4 cm über die Kistenwand hinaus
+zudrücken, dann BOX. Messwerte: `analysen/box_lock_sim.md` im Projektordner.
 
 **Sonst noch:**
 - Posen, Abläufe, Grundstellung und Spiegeln laufen in BOX nur, wenn die
