@@ -443,10 +443,8 @@ class DemoNode(GuiNode):
 
 # ── Bausteine (demo_ui.py) ───────────────────────────────────────────────
 def hands_controllable(env=None):
-    """HAENDE-Seite nutzbar? Real immer (Inspire), Sim nur mit Inspire-Profil."""
-    env = os.environ if env is None else env
-    if str(env.get("G1_SIM_MODE", "false")).strip().lower() != "true":
-        return True
+    """HAENDE-Seite nutzbar? Nur mit Inspire-Haenden (Sim und real gleich; real
+    ist leeres G1_HANDS = Inspire). Rubber und eigene starre Profile: aus."""
     return inspire_active(env)
 
 
@@ -981,8 +979,7 @@ class ManipPanel(QWidget):
 
         self.show_view("arms")
         # Fingersteuerung gibt es nur mit Inspire-Haenden. In der Sim mit Rubber-
-        # oder eigenem starren Profil (G1_HANDS) ist HAENDE ausgegraut; real hat
-        # der G1 immer Inspire-Haende.
+        # oder eigenem starren Profil (G1_HANDS) ist HAENDE ausgegraut (Sim und real).
         self.hands_available = hands_controllable()
         hb = self.view_btns["hands"]
         hb.setEnabled(self.hands_available)
@@ -1179,6 +1176,13 @@ class DemoGUI(QWidget):
         head.setContentsMargins(18, 8, 18, 8)
         head.setSpacing(12)
         badge = QLabel("G1 · SIM" if self.sim_mode else "G1 · REAL")
+        # Eigenes Hand-Profil sichtbar machen (real: falsches Profil = falsches
+        # Kollisionsmodell, darum direkt neben SIM/REAL).
+        hp = hand_profile()
+        if hp != "inspire":
+            badge.setText(badge.text() + f" · Hand {hp}")
+            badge.setToolTip(f"Hand-Profil G1_HANDS={hp}: Armplaner, Selbstkollision, "
+                             "IK und RViz rechnen mit dieser Hand.")
         badge.setStyleSheet(
             "font-size:15px; font-weight:800; letter-spacing:1px; padding:6px 12px;"
             " border-radius:8px; "
@@ -1296,7 +1300,8 @@ class DemoGUI(QWidget):
             QPushButton:pressed { background:#ff1744; }
         """)
         ui_icons.set_icon(self.btn_estop, "octagon-alert", "#ffffff", 30)
-        self.btn_estop.setToolTip("Alles weich schalten (Arme, Gehen). Danach neu starten.")
+        self.btn_estop.setToolTip("Arme weich, Gehen stoppt, der Roboter bleibt stehen. "
+                                  "Danach quittieren. Ganz weich (auch Beine): VOLL-NOTAUS.")
         sv.addWidget(self.btn_estop)
         # VOLL-NOTAUS: ganzer G1 in Damp (auch die Beine) -- derselbe Pfad wie
         # R1 + L1 + PS am Controller. Schutz gegen Antippen: FULL_ESTOP_HOLD_S
@@ -2449,7 +2454,12 @@ class DemoGUI(QWidget):
         self.manip_panel.jog.reset()
         for pub in (n.pub_start_balancing, n.pub_start_walking, n.pub_arms_enabled):
             n.publish_bool(pub, False)
+        # Nach einem NOT-HALT im Stehen quittiert das erste START in loco_sim nur
+        # (der Roboter bliebe stehen, wie real); das zweite setzt zurueck (HOLD).
+        # Gleicher Publisher, gleiche Reihenfolge.
         n.publish_bool(n.pub_start, True)
+        if self._estop_shown and not self._full_estop_shown:
+            n.publish_bool(n.pub_start, True)
         self._estop_unacked = False
         self._estop_shown = False
         self._full_estop_shown = False
@@ -2545,8 +2555,9 @@ class DemoGUI(QWidget):
         self.started = self.sim_mode
         self._update_start_button()
         self._refresh()
-        self._status("NOT-HALT aktiv — Roboter ist weich geschaltet. "
-                     "Zum Fortsetzen oben einen Modus wählen.", "#ef5350")
+        self._status("NOT-HALT aktiv — Arme weich, der Roboter bleibt stehen. "
+                     + ("Zum Fortsetzen oben einen Modus wählen." if self.sim_mode
+                        else "Rechts quittieren, dann einen Modus wählen."), "#ef5350")
 
     def _quit_clicked(self):
         """Erster Klick: scharf schalten (Rueckfrage im Knopf). Zweiter Klick

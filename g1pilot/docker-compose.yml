@@ -98,13 +98,15 @@ services:
       # Lockstep: loco_sim taktet dann auf den rt/lowstate-Eingang (ein Kommando
       # pro State) statt auf die Wall-Clock. MUSS zum mujoco-sim-Wert passen.
       - SIM_LOCKSTEP=${SIM_LOCKSTEP:-1}
+      # NOT-HALT in der Sim wie real (Beine stehen weiter); 1 = alt: DAMP.
+      - G1_ESTOP_DAMP_LEGS=${G1_ESTOP_DAMP_LEGS:-0}
       # Start-Menue (start.sh): RViz mitstarten? bringup_sim.launch.py liest das.
       - USE_RVIZ=${USE_RVIZ:-false}
       # Inspire-Haende: bringup_sim.launch.py startet dann inspire_hand und setzt
       # robot_state publish_hand_joints:=false (sonst doppelte Finger-/joint_states).
       - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
-      # Hand-Profil (nur Sim): eigenes URDF fuer IK/Planer/RViz, z. B. haken.
-      # Der Real-Service bekommt G1_HANDS bewusst NICHT (bleibt Inspire-URDF).
+      # Hand-Profil: eigenes URDF fuer IK/Planer/RViz, z. B. haken. Gilt auch im
+      # Real-Service (dort ohne Rueckfall auf Inspire, siehe unten).
       - G1_HANDS=${G1_HANDS:-}
       # Bezug der Controller-/GUI-Jogs (command | start | tf), siehe Real-Service.
       - G1_JOG_REFERENCE=${G1_JOG_REFERENCE:-command}
@@ -192,7 +194,13 @@ services:
       - G1_PHONE=${G1_PHONE:-1}
       - G1_PHONE_BT_ADAPTER=${G1_PHONE_BT_ADAPTER:-auto}
       - G1_PHONE_WEB_URL=${G1_PHONE_WEB_URL:-}
-      # Inspire-FTP-Haende (Modbus TCP im Roboter-LAN).
+      # Montierte Haende (Hand-Profil): inspire (Default) | rubber | eigenes
+      # Profil aus unitree_robots/g1/hands/ (z. B. haken), wie in der Sim. Bestimmt URDF fuer IK, Armplaner-
+      # Kugeln, Selbstkollisions-Gate, Schwerkraft-Feedforward und RViz. Real
+      # KEIN Rueckfall: fehlt das Profil, bricht der Start ab (start.sh + Nodes).
+      - G1_HANDS=${G1_HANDS:-inspire}
+      # Inspire-FTP-Haende (Modbus TCP im Roboter-LAN). Bei Rubber/eigenem
+      # Profil setzt start.sh 0 (keine Bridge), bringup_real erzwingt das zusaetzlich.
       - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
       - G1_HAND_LEFT_HOST=${G1_HAND_LEFT_HOST:-192.168.123.210}
       - G1_HAND_RIGHT_HOST=${G1_HAND_RIGHT_HOST:-192.168.123.211}

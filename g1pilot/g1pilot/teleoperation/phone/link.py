@@ -202,7 +202,7 @@ class PhoneLink:
         if action != "estop":       # NOT-HALT setzt seine eigene Statuszeile
             self.gui._status(f"Handy »{who}«: {text}", "#4fc3f7" if ok else "#ffb300")
         else:
-            self.gui._status(f"NOT-HALT vom Handy »{who}« — Roboter ist weich geschaltet.",
+            self.gui._status(f"NOT-HALT vom Handy »{who}« — Arme weich, Roboter bleibt stehen.",
                              "#ef5350")
 
     def _do_estop(self, _arg):

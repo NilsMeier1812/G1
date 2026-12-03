@@ -284,8 +284,8 @@ Startleiste der Demo-GUI: **Preparation** (am Kran), dann **Walk**; danach
 Arme wieder mit R2/ENABLE übernehmen.
 
 Abschalten: Parameter `full_estop_hold_s:=0` am `ps4_arm_teleop`.
-In der Sim wirkt der Voll-Notaus wie der NOT-HALT (loco_sim dämpft dort ohnehin
-den ganzen Roboter).
+In der Sim wie real: der NOT-HALT (PS) lässt den Roboter stehen, der
+Voll-Notaus macht ihn ganz weich (er fällt um).
 
 ## Arm spiegeln (Steuerkreuz + Kreuz)
 

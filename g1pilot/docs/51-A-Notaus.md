@@ -25,9 +25,20 @@ vom Controller wird in der GUI genauso angezeigt.
 
 ## In der Simulation
 
-Der NOT-HALT setzt auch die Beine auf DAMP: der Sim-Roboter fällt um. Der
-Voll-Notaus wirkt dort wie der NOT-HALT. »Roboter zurücksetzen« stellt ihn
-wieder auf ([40-A-Simulation.md](40-A-Simulation.md#nur-in-der-sim)).
+Seit 2026-12-03 wie am echten G1 getrennt:
+
+- **NOT-HALT:** Arme schlaff, die Beine bleiben stehen. Steht der Roboter, hält
+  der Stand-Regler ihn; geht er, bremst die Lauf-Policy aus und übergibt an den
+  Stand-Regler. Gehen und Moduswechsel sind gesperrt, bis quittiert ist.
+  Quittieren lässt ihn stehen (wie real).
+- **Voll-Notaus:** ganzer Roboter weich (DAMP), er fällt um. »Roboter
+  zurücksetzen« stellt ihn wieder auf
+  ([40-A-Simulation.md](40-A-Simulation.md#nur-in-der-sim)).
+- **Sicherheitsnetz:** Kommt der Roboter nach dem NOT-HALT nicht zum Stehen
+  (alte Lauf-Policy `g1_wholebody` mit schlaffen Armen ab etwa 0,7 m/s), geht
+  er nach insgesamt 4 s Policy in DAMP, statt weiterzulaufen.
+
+Altes Verhalten (NOT-HALT = DAMP) wie real mit `G1_ESTOP_DAMP_LEGS=1`.
 
 ## Quittieren
 
@@ -77,7 +88,7 @@ auswendig lernen.
 
 | Variable | Wirkung |
 |---|---|
-| `G1_ESTOP_DAMP_LEGS=1` | NOT-HALT schickt zusätzlich `Damp` an die Beine (vor 2026-10-15 Standard) |
+| `G1_ESTOP_DAMP_LEGS=1` | NOT-HALT schickt zusätzlich `Damp` an die Beine (vor 2026-10-15 Standard); Sim: NOT-HALT wieder DAMP wie vor 2026-12-03 |
 | `G1_ESTOP_WAIST_HOLD=false` | Taille beim NOT-HALT schlaff statt gehalten |
 | `G1_PS4_PS_ESTOP=0` | PS am Controller nur Stopp wie Kreuz, kein NOT-HALT |
 | `G1_XBOX_PS_BUTTON=view` | NOT-HALT am Xbox-Controller auf View statt Xbox-Taste |

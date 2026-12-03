@@ -8,7 +8,7 @@ Node was tut. Bedienung: [51-A-Notaus.md](51-A-Notaus.md).
 | Topic | Typ | Sender | Empfänger |
 |---|---|---|---|
 | `/g1pilot/emergency_stop` | Bool | Demo-GUI, `ps4_arm_teleop` (PS), Handy über die Demo-GUI (`phone/link.py`), alter Joystick | `arm_controller`, `loco_client` / `loco_sim`, Inspire-Bridge, `ps4_arm_teleop`, `ps4_walk`, GUIs |
-| `/g1pilot/full_emergency_stop` | Bool | `ps4_arm_teleop` (R1 + L1 + PS 2 s), Demo-GUI (VOLL-NOTAUS 1,5 s halten) | `arm_controller`, `loco_client`, Demo-GUI |
+| `/g1pilot/full_emergency_stop` | Bool | `ps4_arm_teleop` (R1 + L1 + PS 2 s), Demo-GUI (VOLL-NOTAUS 1,5 s halten) | `arm_controller`, `loco_client` / `loco_sim`, Demo-GUI |
 | `/g1pilot/start` | Bool | Demo-GUI-Startleiste, Handy | quittiert in `arm_controller`, `loco_client` / `loco_sim` |
 
 Die Demo-GUI hört selbst auf `/g1pilot/emergency_stop`, damit ein NOT-HALT
@@ -20,9 +20,11 @@ Der GUI-Knopf VOLL-NOTAUS (`demo_ui.HoldButton`, `FULL_ESTOP_HOLD_S` = 1,5 s
 in `demo_gui.py`) sendet beim Drücken den normalen NOT-HALT
 (`demo_gui.emergency_stop`) und nach Ablauf in derselben Reihenfolge wie der
 Controller zuerst `/g1pilot/full_emergency_stop`, dann
-`/g1pilot/emergency_stop` (`demo_gui.full_emergency_stop`). In der Sim wirkt
-er wie der NOT-HALT (`loco_sim` dämpft ohnehin alles), `arm_controller`
+`/g1pilot/emergency_stop` (`demo_gui.full_emergency_stop`). `arm_controller`
 schaltet zusätzlich die Taille schlaff.
+
+»Roboter zurücksetzen« (Sim) sendet nach einem NOT-HALT zweimal `/g1pilot/start`:
+das erste quittiert in `loco_sim` nur, das zweite setzt zurück (HOLD).
 
 ## Wer was tut
 
@@ -30,7 +32,7 @@ schaltet zusätzlich die Taille schlaff.
 |---|---|---|---|
 | `arm_controller` (`_on_emergency_stop`) | Latch `estop_active`, Arme schlaff (`_publish_arm_slack`, jedes Tick), `arm_sdk`-Gewicht bleibt 1 (sonst posiert der Onboard-Regler die Arme), geplante Bewegung und Marker-Ziele abbrechen, Hüftdrehung hält auf Sollwert, Taille gehalten (`estop_waist_hold`) | wie NOT-HALT, zusätzlich Taille passiv | Latch weg, Taille wieder halten (Rampe ab Messung); Arme bleiben schlaff bis ENABLE |
 | `loco_client` (real) | `_halt_legs`: `StopMove` immer, `Damp` nur mit `estop_damp_legs`; Gehen gesperrt | `Damp` zuerst, dann `StopMove` | Standby; Beine stehen geblieben → Onboard-Modus unverändert; Walk-Modus wird übernommen. Nach Voll-Notaus nur quittieren, bleibt Damp |
-| `loco_sim` | Zustand DAMP, Arme aus | — (wirkt über NOT-HALT) | Zustand HOLD |
+| `loco_sim` | Beine stehen weiter (wie real): STAND hält, WALK bremst mit cmd = 0 aus und geht in den PD-STAND (`SettleGate`), HOLD/DAMP bleiben; Arme aus; START BALANCING/WALKING und Gehbefehle gesperrt; nach insgesamt `estop_walk_max_s` (4 s) Policy → DAMP. `estop_damp_legs` (`G1_ESTOP_DAMP_LEGS`) = alt: DAMP | DAMP, Arme aus | nach NOT-HALT im Stehen nur quittieren (bleibt STAND/WALK), sonst HOLD |
 | Inspire-Bridge | beide Hände `set_enabled(False)`, halten Position | — | — |
 | `ps4_arm_teleop` | Latch, LED rot, ignoriert alles außer PS | sendet nach 2 s Halten (mit Vibration) | — |
 | `ps4_walk` | Latch, Gehen gesperrt, bis L2 einmal losgelassen | — | — |
@@ -69,6 +71,7 @@ hängender Gehbefehl den Halt nicht verzögert. Antwort-Codes stehen im Log
 | `test/test_ps4_arm_teleop_node.py` | PS, R1 + L1 + PS, Sperre |
 | `test/test_ps4_walk_node.py` | Latch und Abriss beim Gehen |
 | `test/test_gui_external_estop.py` | Demo-GUI zeigt einen NOT-HALT von außen |
+| `test/test_loco_sim_estop.py` | `loco_sim`: NOT-HALT im Stand/Gehen, Sperre, Voll-Notaus DAMP, Quittieren, Sicherheitsnetz |
 | `test/test_demo_gui_full_estop.py` | Demo-GUI-Knopf VOLL-NOTAUS: Halten, Abbruch, Reihenfolge, Anzeige von außen, Quittieren |
 | `test/test_phone_demo_gui.py` | NOT-HALT vom Handy |
 
