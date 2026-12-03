@@ -82,7 +82,7 @@ G1_ESTOP_DAMP_LEGS=1 G1_MAX_VX=0.3 make real ROBOT_INTERFACE=enp3s0
 
 | Variable | Default | Wirkung | Doku |
 |---|---|---|---|
-| `G1_ESTOP_DAMP_LEGS` | `0` | NOT-HALT dämpft auch die Beine | [51-A](51-A-Notaus.md) |
+| `G1_ESTOP_DAMP_LEGS` | `0` | NOT-HALT dämpft auch die Beine (real `loco_client`, Sim `loco_sim`) | [51-A](51-A-Notaus.md) |
 | `G1_ESTOP_WAIST_HOLD` | `true` | Taille beim NOT-HALT halten | [51-A](51-A-Notaus.md) |
 
 ## Controller

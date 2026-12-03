@@ -228,3 +228,22 @@ def test_hold_button_standalone():
     b.cancel()
     assert ev == ["armed", "fired"]
     assert "qlineargradient" not in b.styleSheet()
+
+
+def test_reset_robot_sim_after_estop_sends_start_twice(gui):
+    """Sim: nach einem NOT-HALT quittiert das erste START in loco_sim nur (der
+    Roboter bleibt stehen, wie real) -> »Roboter zuruecksetzen« sendet zwei."""
+    sim, dg, g, node, clock, log = gui
+    if not sim:
+        pytest.skip("nur Sim")
+    g.emergency_stop()
+    log.clear()
+    g._reset_robot()
+    assert log.count(("/g1pilot/start", True)) == 2
+    g.full_emergency_stop()
+    log.clear()
+    g._reset_robot()
+    assert log.count(("/g1pilot/start", True)) == 1    # Voll-Notaus: DAMP -> eins reicht
+    log.clear()
+    g._reset_robot()
+    assert log.count(("/g1pilot/start", True)) == 1

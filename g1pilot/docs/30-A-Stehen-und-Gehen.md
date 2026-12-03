@@ -18,7 +18,7 @@ eigener Onboard-Regler, angesprochen über `loco_client`.
 | **HOLD** | Standby: steifer Stand, Basis gehalten | Start / `/g1pilot/start` |
 | **BALANCE** (Sim: STAND) | Modellbasierter Stand am Platz, Oberkörper frei bewegbar | Demo-GUI **GREIFEN**, Controller **R2** / `/g1pilot/start_balancing` |
 | **RUN** (Sim: WALK) | Lauf-Regler; Geschwindigkeit per Knopf/Stick | Demo-GUI **GEHEN**, Controller **L2** / `/g1pilot/start_walking` + `/g1pilot/loco_cmd_vel` |
-| **DAMP** | Sim: Notaus, alle Motoren weich | NOT-HALT / `/g1pilot/emergency_stop` |
+| **DAMP** | Sim: alle Motoren weich | Voll-Notaus / `/g1pilot/full_emergency_stop`, Sturz |
 
 Am **echten G1** heißen die Onboard-Zustände wie in der Unitree-App: Damp
 (FSM 1), Preparation (FSM 4) und Walk (FSM 500/501). Dorthin schaltet die
@@ -98,7 +98,9 @@ Stehen/Laufen; für Details zur echten Hardware siehe
 
 **NOT-HALT** (Demo-GUI, EMERGENCY STOP, Controller-PS, Handy):
 
-- **Sim:** `loco_sim` geht in DAMP, der ganze Roboter wird weich.
+- **Sim:** wie real (seit 2026-12-03): die Beine bleiben stehen, `loco_sim`
+  bremst aus und hält im STAND. DAMP nur beim Voll-Notaus, Details
+  [51-A-Notaus.md](51-A-Notaus.md#in-der-simulation).
 - **Echter G1:** die Beine bekommen nur `StopMove`, **kein** `Damp()`; der
   Onboard-Regler balanciert weiter (seit 2026-10-15). Den ganzen G1 in Damp
   setzt nur der **Voll-Notaus** (Controller R1 + L1 + PS 2 s halten) oder die
