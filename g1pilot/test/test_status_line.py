@@ -38,7 +38,7 @@ def test_ps4_help_follows_ps_estop():
     assert ps(sl.ps4_help({"ps_estop": True})) == "NOT-HALT"
     assert "STOPP" in ps(sl.ps4_help({"ps_estop": False}))
     assert len(sl.ps4_help()) == len(sl.PS4_HELP)
-    assert "VOLL-NOTAUS" in dict(sl.ps4_help())["R1 + L1 + PS (2 s halten)"]
+    assert "VOLL-NOTAUS" in dict(sl.ps4_help())[sl.FULL_ESTOP_KEY]
 
 
 def test_full_estop_texts():

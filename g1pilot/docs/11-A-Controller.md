@@ -53,7 +53,7 @@ Am echten Roboter erst in der GUI starten, siehe unten.
 | Share **1 s halten** | Grundstellung (Arme neben den Körper, geplant um Hindernisse herum) |
 | PS | **NOT-HALT** (wie in den GUIs: Arme schlaff, Hände aus; real Taille gehalten und Beine nur StopMove, der G1 bleibt stehen; siehe [51-A-Notaus.md](51-A-Notaus.md)) |
 | **Steuerkreuz ← / → + Kreuz 2 s halten** | **ARM SPIEGELN**: der Arm der gedrückten Seite fährt geplant (Planer + Kollisionsschutz) in die exakt gespiegelte Pose des anderen Arms — z. B. rechten Arm hinstellen, dann ← + Kreuz halten: der linke Arm spiegelt ihn. Controller vibriert während des Haltens, vorzeitig loslassen bricht ab. Siehe [Arm spiegeln](#arm-spiegeln-steuerkreuz--kreuz) |
-| **R1 + L1 + PS 2 s halten** | **VOLL-NOTAUS**: ganzer G1 in Damp, auch die Beine. Controller vibriert während des Haltens, vorzeitig loslassen bricht ab. Siehe [Voll-Notaus](#voll-notaus-r1--l1--ps) |
+| **R1 + L1 + PS 1,5 s halten** | **VOLL-NOTAUS**: ganzer G1 in Damp, auch die Beine. Controller vibriert während des Haltens, vorzeitig loslassen bricht ab. Siehe [Voll-Notaus](#voll-notaus-r1--l1--ps) |
 | **L2 drücken** | Modus **GEHEN** (LED blau wie die GUI-Kachel GEHEN): Arm-Tasten und Sticks gesperrt, bis R2; L1/R1 = Geh-Tempo |
 | **L2 halten** | **Gehen** (Totmann): Sticks, L1/R1 und Steuerkreuz ▲/▼ gehören dem Gehen, siehe [Gehen mit L2](#gehen-mit-l2) |
 | **R2 drücken** | Modus **GREIFEN**: Arme übernehmen, Arm-Steuerung wieder frei. Schon im GREIFEN, Arme aber abgegeben (z. B. nach NOT-HALT): R2 übernimmt sie wieder (Sim: + stehen) |
@@ -222,7 +222,7 @@ Zum **Ablegen** des Controllers: **Options** (Xbox: **Menu**) drücken sperrt
 ihn, nochmal Options entsperrt. Gedacht gegen versehentlich gedrückte
 Trigger beim Hinlegen (L2 = GEHEN/laufen, R2 = GREIFEN/Hüfte).
 
-- **Gesperrt wirkt nur noch:** PS (**NOT-HALT**), R1 + L1 + PS 2 s
+- **Gesperrt wirkt nur noch:** PS (**NOT-HALT**), R1 + L1 + PS 1,5 s
   (**Voll-Notaus**) und Options (entsperren). L2/R2, Sticks, Steuerkreuz,
   Kreuz, Kreis/Viereck, Dreieck, L1/R1, L3 und Share tun nichts — auch das
   Gehen (`ps4_walk`) nicht. Jeder solche Tastendruck (auch L2/R2) vibriert
@@ -255,7 +255,7 @@ setzt START den Roboter auch zurück, real schaltet es den Roboter in Standby.
 ## Voll-Notaus (R1 + L1 + PS)
 
 Zusätzlich zum NOT-HALT (PS allein, Oberkörper) gibt es einen **kompletten
-Notaus für den ganzen G1**: R1, L1 und PS gleichzeitig **2 s halten**.
+Notaus für den ganzen G1**: R1, L1 und PS gleichzeitig **1,5 s halten**.
 Die Reihenfolge ist egal. Drückt man L1 oder R1 zuerst, verstellt das kurz
 das Tempo; sobald PS dazukommt, wird dieser Tempo-Schritt zurückgenommen.
 (Bis 2026-10-19 war es R1 + R2 + PS.)
@@ -366,13 +366,13 @@ vorgesehen.
 | Share 1 s | **View** 1 s (linke kleine Taste) | Grundstellung |
 | Options | **Menu** (rechte kleine Taste) | Controller sperren / entsperren |
 | PS | **Xbox-Taste** | **NOT-HALT** (Oberkörper) |
-| R1 + L1 + PS 2 s | **RB + LB + Xbox-Taste 2 s** | **VOLL-NOTAUS**, Controller vibriert beim Halten |
+| R1 + L1 + PS 1,5 s | **RB + LB + Xbox-Taste 1,5 s** | **VOLL-NOTAUS**, Controller vibriert beim Halten |
 | Steuerkreuz ←/→ + Kreuz 2 s | **Steuerkreuz ←/→ + A 2 s** | **Arm spiegeln** (nicht Xbox-X: das ist Viereck = Hand schließen) |
 | Sticks, Steuerkreuz | gleich | gleich |
 | L3 | L3 (linken Stick drücken) | **Ablauf weiter** (Schritt für Schritt) |
 | Touchpad | – | frei; die Share-Taste der Series-Controller (Mitte) ist frei |
 
-**Was gleich ist:** Totmann (LT), GEHEN/GREIFEN mit LT/RT, NOT-HALT, Voll-Notaus mit 2 s Halten und
+**Was gleich ist:** Totmann (LT), GEHEN/GREIFEN mit LT/RT, NOT-HALT, Voll-Notaus mit 1,5 s Halten und
 Vibration, Tempo-Stufen, Abriss-Erkennung über den Joy-Timeout, Vorrang
 PS4 → Xbox: sind beide verbunden, gilt der PS4-Controller.
 `G1_CONTROLLER=xbox` (oder `ps4`) erzwingt einen.
@@ -390,7 +390,7 @@ PS4 → Xbox: sind beide verbunden, gilt der PS4-Controller.
   (und mit RB + LB der Voll-Notaus), die Grundstellung wandert auf die
   **Share-Taste** in der Mitte (nur Series-Controller). Die Xbox-Taste hat
   dann keine Wirkung. Hinweis: Xbox-Taste **lange** (mehrere Sekunden) halten
-  schaltet den Controller aus — für die 2 s des Voll-Notaus kein Problem; ausgeschaltet
+  schaltet den Controller aus — für die 1,5 s des Voll-Notaus kein Problem; ausgeschaltet
   heißt Abriss, die Hand bzw. der G1 hält an.
 - **Hängende Funkverbindung (Bluetooth):** der PS4 hat dafür das
   Sensor-Teilgerät (0,3 s). Der Xbox-Controller hat keins. Stattdessen liest
@@ -416,7 +416,7 @@ PS4 → Xbox: sind beide verbunden, gilt der PS4-Controller.
   nicht getestet.
 - **Vibration** geht über Force-Feedback mit `xpad`, `xpadneo` und
   `hid-microsoft` (je nach Kernel). Ohne Force-Feedback fehlt sie — das ist dann
-  nur Komfort, der Voll-Notaus löst trotzdem nach 2 s aus.
+  nur Komfort, der Voll-Notaus löst trotzdem nach 1,5 s aus.
 - Falls ein Treiber X und Y vertauscht meldet (X oben): Parameter
   `xbox_swap_xy:=true` am `ps4_joystick`.
 
@@ -464,7 +464,7 @@ Mit dem Schalter gilt am echten Roboter:
   gedämpft), die Taille bleibt gehalten, die Beine bekommen nur `StopMove`
   und **kein Damp**: der G1 bleibt stehen (seit 2026-10-15, alter Stand mit
   `G1_ESTOP_DAMP_LEGS=1`). Den ganzen G1 auf Damp setzt nur der
-  [Voll-Notaus](#voll-notaus-r1--l1--ps) (R1 + L1 + PS 2 s), dann sackt
+  [Voll-Notaus](#voll-notaus-r1--l1--ps) (R1 + L1 + PS 1,5 s), dann sackt
   er in den Kran. Zum sanften Anhalten der Hand **Kreuz** (Hand steht,
   Roboter bleibt stehen). Übergeordnet bleibt die Unitree-Fernbedienung.
   Wer PS nur als Stopp will: `G1_PS4_PS_ESTOP=0` (dann wirkt PS wie Kreuz).

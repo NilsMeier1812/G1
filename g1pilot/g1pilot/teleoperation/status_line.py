@@ -17,7 +17,11 @@ Zwei Anzeigen, beide nur lesend:
 """
 import json
 
-from g1pilot.teleoperation.ps4_arm_teleop import COLORS, MODE_LABEL, SELECTION_LABEL
+from g1pilot.teleoperation.ps4_arm_teleop import (COLORS, FULL_ESTOP_HOLD_S, MODE_LABEL,
+                                                  SELECTION_LABEL)
+
+# Taste des Voll-Notaus in Hilfe/Legende, Haltezeit aus FULL_ESTOP_HOLD_S.
+FULL_ESTOP_KEY = f"R1 + L1 + PS ({FULL_ESTOP_HOLD_S:g} s halten)".replace(".", ",")
 
 STALE_S = 3.0           # aelter -> "keine Daten"
 GREY, GREEN, AMBER, RED = "#888888", "#66bb6a", "#ffb300", "#ef5350"
@@ -259,7 +263,7 @@ PS4_HELP = (
      "POSE-SCHNELLWAHL: einer von 16 Plätzen, R2 loslassen = anfahren (geplant), "
      "Kreuz = verwerfen · Zuordnung im Fenster »Posen & Abläufe«"),
     ("PS", "NOT-HALT"),
-    ("R1 + L1 + PS (2 s halten)", "VOLL-NOTAUS: ganzer G1 in Damp (vibriert, loslassen = Abbruch)"),
+    (FULL_ESTOP_KEY, "VOLL-NOTAUS: ganzer G1 in Damp (vibriert, loslassen = Abbruch)"),
 )
 
 
@@ -282,7 +286,7 @@ PS4_HELP_GROUPS = (
     ("Abläufe, Posen und Grundstellung", "play", "seq", (
         "R2 halten + Steuerkreuz 2× (z. B. ↓ ↑)", "L3 (linken Stick drücken)",
         "Share (1 s halten)")),
-    ("Sicherheit", "octagon-alert", "safety", ("PS", "R1 + L1 + PS (2 s halten)", "Options")),
+    ("Sicherheit", "octagon-alert", "safety", ("PS", FULL_ESTOP_KEY, "Options")),
 )
 
 

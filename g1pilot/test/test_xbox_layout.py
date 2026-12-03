@@ -191,7 +191,7 @@ def test_xbox_button_is_upper_body_estop():
 
 
 @pytest.mark.parametrize("absinfo", [XPAD_ABS, GENERIC_BT_ABS])
-def test_xbox_full_estop_rb_lb_xbox_two_seconds(absinfo):
+def test_xbox_full_estop_rb_lb_xbox_hold_time(absinfo):
     s = L.XboxState(absinfo)
     lg = ArmTeleopLogic()
     lg.update(s.axes, s.buttons, 0.0)
@@ -199,11 +199,11 @@ def test_xbox_full_estop_rb_lb_xbox_two_seconds(absinfo):
     s.apply(K, BTN_TL, 1)
     s.apply(K, BTN_MODE, 1)
     out, t = [], 0.02
-    while t < 1.9:
+    while t < 1.4:
         out += lg.update(s.axes, s.buttons, t)
         t += 0.02
     assert ("estop",) in out and ("full_arm",) in out and ("full_estop",) not in out
-    while t < 2.2:
+    while t < 1.7:
         out += lg.update(s.axes, s.buttons, t)
         t += 0.02
     assert out.count(("full_estop",)) == 1

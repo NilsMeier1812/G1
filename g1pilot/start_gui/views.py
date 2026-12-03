@@ -576,7 +576,7 @@ class RealView(Page):
         info = label("Kein Auto-Start: der Roboter bewegt sich erst, wenn er in der Demo-GUI "
                      "gestartet wird (»Start« in der Startleiste).<br>"
                      "NOT-HALT: Arme schlaff, Beine bleiben stehen.<br>"
-                     "Voll-Notaus (Controller R1+L1+PS 2 s) = Damp = sackt in den Kran.<br>"
+                     "Voll-Notaus (Controller R1+L1+PS 1,5 s) = Damp = sackt in den Kran.<br>"
                      "Checkliste vorher: " + doc_link("Echter Roboter — Sicherheit & Ablauf",
                                                       "50-A-Echter-Roboter.md"),
                      wrap=True, rich=True)

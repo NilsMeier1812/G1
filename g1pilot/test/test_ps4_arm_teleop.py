@@ -18,7 +18,7 @@ import pytest
 
 from g1pilot.teleoperation import ps4_layout as L
 from g1pilot.teleoperation.ps4_arm_teleop import (
-    ArmTeleopLogic, shape_axis, snap_stick, mirror_twist, COLORS,
+    ArmTeleopLogic, shape_axis, snap_stick, mirror_twist, COLORS, FULL_ESTOP_HOLD_S,
 )
 from g1pilot.teleoperation import hand_jog as hj
 
@@ -359,19 +359,21 @@ def hold_combo(lg, t0, t1, dt=0.02, buttons=COMBO, **axes):
     return out
 
 
-def test_full_estop_after_two_seconds_hold():
+def test_full_estop_after_hold_time():
+    """Haltezeit FULL_ESTOP_HOLD_S = 1,5 s (gleich wie der Demo-GUI-Knopf)."""
+    assert ArmTeleopLogic().full_hold_s == FULL_ESTOP_HOLD_S == 1.5
     lg = ArmTeleopLogic()
-    out = hold_combo(lg, 0.0, 1.9)
+    out = hold_combo(lg, 0.0, 1.4)
     # PS allein wirkt sofort wie heute (Oberkoerper-NOT-HALT), dazu startet das Halten.
     assert out[:3] == [("hold", ("left", "right")), ("estop",), ("full_arm",)]
     assert ("full_estop",) not in out and lg.full_arming and not lg.full_estop
     assert lg.status()["full_arming"] is True
-    out = hold_combo(lg, 1.92, 2.1)
+    out = hold_combo(lg, 1.42, 1.6)
     assert out.count(("full_estop",)) == 1                  # genau einmal
     assert lg.full_estop and lg.estop and not lg.full_arming
     assert lg.color() == COLORS["estop"] and "VOLL-NOTAUS" in lg.label()
     assert lg.status()["full_estop"] is True
-    assert hold_combo(lg, 2.12, 4.0) == []                  # weiter gehalten: nichts mehr
+    assert hold_combo(lg, 1.62, 4.0) == []                  # weiter gehalten: nichts mehr
     a, b = joy()
     assert lg.update(a, b, 4.1) == []                       # Loslassen: kein Abbruch-Signal
     assert lg.full_estop                                    # bleibt bis START
@@ -381,15 +383,15 @@ def test_full_estop_after_two_seconds_hold():
 
 def test_full_estop_aborts_on_early_release():
     lg = ArmTeleopLogic()
-    hold_combo(lg, 0.0, 1.5)
+    hold_combo(lg, 0.0, 1.2)
     a, b = joy([L.R1, L.L1])                                # PS los
-    assert lg.update(a, b, 1.52) == [("full_abort",)]
+    assert lg.update(a, b, 1.22) == [("full_abort",)]
     assert not lg.full_arming and not lg.full_estop
     assert lg.estop                                         # PS-NOT-HALT bleibt
     # Neues Halten zaehlt von vorn, nicht ab dem ersten Druecken.
-    out = hold_combo(lg, 1.6, 3.4)
+    out = hold_combo(lg, 1.3, 2.7)
     assert ("full_estop",) not in out and ("full_arm",) in out
-    assert ("full_estop",) in hold_combo(lg, 3.42, 3.7)
+    assert ("full_estop",) in hold_combo(lg, 2.72, 3.0)
 
 
 @pytest.mark.parametrize("missing", COMBO)
@@ -431,13 +433,13 @@ def test_speed_step_alone_still_works():
 
 def test_full_estop_gap_in_stream_restarts_hold():
     """Funkabriss mitten im Halten: kommt der Strom nach 1.5 s mit weiter
-    gedrueckten Tasten zurueck, loest das NICHT sofort aus -- neu 2 s halten."""
+    gedrueckten Tasten zurueck, loest das NICHT sofort aus -- neu 1,5 s halten."""
     lg = ArmTeleopLogic()
     hold_combo(lg, 0.0, 1.0)
     out = hold_combo(lg, 2.5, 2.6)                          # Luecke 1.5 s
     assert ("full_estop",) not in out and ("full_arm",) in out
-    assert ("full_estop",) not in hold_combo(lg, 2.62, 4.4)
-    assert ("full_estop",) in hold_combo(lg, 4.42, 4.6)
+    assert ("full_estop",) not in hold_combo(lg, 2.62, 3.9)
+    assert ("full_estop",) in hold_combo(lg, 3.92, 4.1)
 
 
 def test_full_estop_works_while_estop_latched_and_without_ps_estop():

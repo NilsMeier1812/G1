@@ -8,7 +8,7 @@ Node was tut. Bedienung: [51-A-Notaus.md](51-A-Notaus.md).
 | Topic | Typ | Sender | Empfänger |
 |---|---|---|---|
 | `/g1pilot/emergency_stop` | Bool | Demo-GUI, `ps4_arm_teleop` (PS), Handy über die Demo-GUI (`phone/link.py`), alter Joystick | `arm_controller`, `loco_client` / `loco_sim`, Inspire-Bridge, `ps4_arm_teleop`, `ps4_walk`, GUIs |
-| `/g1pilot/full_emergency_stop` | Bool | `ps4_arm_teleop` (R1 + L1 + PS 2 s), Demo-GUI (VOLL-NOTAUS 1,5 s halten) | `arm_controller`, `loco_client` / `loco_sim`, Demo-GUI |
+| `/g1pilot/full_emergency_stop` | Bool | `ps4_arm_teleop` (R1 + L1 + PS 1,5 s), Demo-GUI (VOLL-NOTAUS 1,5 s halten) | `arm_controller`, `loco_client` / `loco_sim`, Demo-GUI |
 | `/g1pilot/start` | Bool | Demo-GUI-Startleiste, Handy | quittiert in `arm_controller`, `loco_client` / `loco_sim` |
 
 Die Demo-GUI hört selbst auf `/g1pilot/emergency_stop`, damit ein NOT-HALT
@@ -34,7 +34,7 @@ das erste quittiert in `loco_sim` nur, das zweite setzt zurück (HOLD).
 | `loco_client` (real) | `_halt_legs`: `StopMove` immer, `Damp` nur mit `estop_damp_legs`; Gehen gesperrt | `Damp` zuerst, dann `StopMove` | Standby; Beine stehen geblieben → Onboard-Modus unverändert; Walk-Modus wird übernommen. Nach Voll-Notaus nur quittieren, bleibt Damp |
 | `loco_sim` | Beine stehen weiter (wie real): STAND hält, WALK bremst mit cmd = 0 aus und geht in den PD-STAND (`SettleGate`), HOLD/DAMP bleiben; Arme aus; START BALANCING/WALKING und Gehbefehle gesperrt; nach insgesamt `estop_walk_max_s` (4 s) Policy → DAMP. `estop_damp_legs` (`G1_ESTOP_DAMP_LEGS`) = alt: DAMP | DAMP, Arme aus | nach NOT-HALT im Stehen nur quittieren (bleibt STAND/WALK), sonst HOLD |
 | Inspire-Bridge | beide Hände `set_enabled(False)`, halten Position | — | — |
-| `ps4_arm_teleop` | Latch, LED rot, ignoriert alles außer PS | sendet nach 2 s Halten (mit Vibration) | — |
+| `ps4_arm_teleop` | Latch, LED rot, ignoriert alles außer PS | sendet nach 1,5 s Halten (mit Vibration, `FULL_ESTOP_HOLD_S`) | — |
 | `ps4_walk` | Latch, Gehen gesperrt, bis L2 einmal losgelassen | — | — |
 
 RPCs am echten G1 laufen über eigene Callback-Gruppen

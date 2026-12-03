@@ -103,7 +103,7 @@ Stehen/Laufen; für Details zur echten Hardware siehe
   [51-A-Notaus.md](51-A-Notaus.md#in-der-simulation).
 - **Echter G1:** die Beine bekommen nur `StopMove`, **kein** `Damp()`; der
   Onboard-Regler balanciert weiter (seit 2026-10-15). Den ganzen G1 in Damp
-  setzt nur der **Voll-Notaus** (Controller R1 + L1 + PS 2 s halten) oder die
+  setzt nur der **Voll-Notaus** (Demo-GUI-Knopf oder Controller R1 + L1 + PS, je 1,5 s halten) oder die
   Startleiste *Damp*.
 
 Für sanftes Anhalten im laufenden Betrieb Stick bzw. Knopf loslassen oder

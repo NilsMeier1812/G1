@@ -235,7 +235,7 @@ vorn/oben fahren, dann fein positionieren. Das gilt für den Marker genauso.
 | `max_speed` | `Schnell` (Real `Normal`) | höchstes Tempo per R1 |
 | `ps_estop` | `true` | PS = NOT-HALT; `false` = PS wirkt wie Kreuz |
 | `home_hold_s` | 1.0 | Share-Haltezeit für Grundstellung |
-| `full_estop_hold_s` | 2.0 | Haltezeit R1 + L1 + PS für den Voll-Notaus; `0` = aus |
+| `full_estop_hold_s` | 1.5 (`FULL_ESTOP_HOLD_S`, gleich wie der Demo-GUI-Knopf) | Haltezeit R1 + L1 + PS für den Voll-Notaus; `0` = aus |
 | `mirror_hold_s` | 2.0 | Haltezeit Steuerkreuz ←/→ + Kreuz für Arm spiegeln; `0` = aus |
 | `walk_deadman` | `false` (Launch: `ps4_walk`) | gehaltenes L2 pausiert die Arm-Steuerung |
 | `trigger_modes` | `false` (Launch: `ps4_walk`) | L2 drücken = Modus GEHEN (Arme gesperrt), R2 = GREIFEN |
