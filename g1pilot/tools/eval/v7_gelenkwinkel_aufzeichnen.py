@@ -193,6 +193,13 @@ def main(argv=None):
     node.create_subscription(String, "/g1pilot/pose_store/goto", lambda m: rec.event("goto", m.data), 50)
     latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     node.create_subscription(String, "/g1pilot/sequence/state", on_seq, latched)
+    # Not-Halt mitschreiben (Bedienoberflaeche, Handy, PS-Taste senden alle hierauf):
+    # Grundlage fuer v8_real_auswerten.py (Not-Halt am echten G1, nur lesend).
+    from std_msgs.msg import Bool
+    node.create_subscription(Bool, "/g1pilot/emergency_stop",
+                             lambda m: rec.event("nothalt", "1" if m.data else "0"), 10)
+    node.create_subscription(Bool, "/g1pilot/full_emergency_stop",
+                             lambda m: rec.event("voll_notaus", "1" if m.data else "0"), 10)
 
     runner, done = None, {"event": None, "text": ""}
     if a.trigger == "auto":
@@ -271,7 +278,7 @@ def main(argv=None):
     run.write_csv("ereignisse.csv", ["t_s", "quelle", "inhalt"],
                   [[round(t - t0, 6), src, json.dumps(d, ensure_ascii=False) if not isinstance(d, str) else d]
                    for t, src, d in sorted(events, key=lambda e: e[0])],
-                  "goto / arm_command-Status / sequence-Status")
+                  "goto / arm_command-Status / sequence-Status / nothalt / voll_notaus")
     dsteps = derive_steps(events)
     for s in dsteps:
         for k in ("t_goto", "t_accepted", "t_executing", "t_ende"):
