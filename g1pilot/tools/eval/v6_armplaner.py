@@ -598,9 +598,8 @@ def main(argv=None):
     ap_.add_argument("--only", nargs="*", default=None, choices=GROUPS, help="nur diese Gruppen")
     ap_.add_argument("--param", action="append", default=[],
                      help="Planer-Parameter ueberschreiben, z. B. --param clearance=0.04")
-    ap_.add_argument("--urdf", default=os.path.join(ec.PKG_ROOT, "description_files", "urdf",
-                                                    "g1_29dof_inspire_ftp.urdf"),
-                     help="Robotermodell (Default: Inspire-URDF wie im Realbetrieb)")
+    ap_.add_argument("--urdf", default=ec.default_urdf(),
+                     help="Robotermodell (Default: URDF des Hand-Profils G1_HANDS, sonst Rubber)")
     ap_.add_argument("--no-plot", action="store_true", help="keine PDF-Diagramme")
     ec.add_common_args(ap_, VERSUCH)
     a = ap_.parse_args(argv)

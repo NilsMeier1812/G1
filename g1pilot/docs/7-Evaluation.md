@@ -6,15 +6,28 @@ lesend: sie senden dort keine Befehle an den Roboter.
 
 | Versuch | Werkzeug | Läuft in | Anleitung |
 |---|---|---|---|
+| **V1** Code-Vergleich Simulation/Realbetrieb | `v1_code_vergleich.py` | offline (Quelltext) | [70-A](70-A-Code-Vergleich-Sim-Real.md) |
+| **V2** Funktionsprüfung | `protokoll.py v2` | Sim und realer G1 (nur Protokoll) | [77-A](77-A-Protokolle.md) |
+| **V3** Video (Box von A nach B) | `protokoll.py v3` | realer G1 (nur Protokoll) | [77-A](77-A-Protokolle.md) |
 | **V4** Echtzeitfaktor und Takttreue | `v4_echtzeit.py` | Sim; real nur passiv | [71-A](71-A-Echtzeitfaktor.md) |
+| **V5** Fortbewegung (Ist/Soll, Stöße) | `v5_fortbewegung.py` | headless, Sim; real Auswertung von `walk_diag` | [76-A](76-A-Fortbewegung.md) |
+| **V6** Messreihe Armplaner | `v6_armplaner.py` | offline (Planer im eigenen Prozess) | [74-A](74-A-Armplaner-Messreihe.md) |
 | **V7** Gelenkwinkel aufzeichnen und vergleichen | `v7_gelenkwinkel_aufzeichnen.py`, `v7_auswerten.py` | Sim und realer G1 (lesend) | [72-A](72-A-Gelenkwinkel-Aufzeichnung.md) |
 | **V8** Not-Halt, Ausfall, Zielsprung | `v8_nothalt.py` | Attrappe (FakeG1) und Sim | [73-A](73-A-Nothalt-Messung.md) |
+| **V9** Bedienaufwand | `protokoll.py v9` | frischer PC (nur Protokoll) | [77-A](77-A-Protokolle.md) |
+| **V11** Neue Aufgabe ohne Codeänderung | `protokoll.py v11 --git-basis <commit>` | Sim und realer G1 | [77-A](77-A-Protokolle.md) |
+| Erweiterbarkeit (Beispielprojekt) | `beispiele/arm_winken/` | Sim und realer G1 | [75-A](75-A-Erweiterungsbeispiel.md) |
+| alle Daten sichern | `eval_paket.py` | Host oder Container | unten |
 
 ## Gemeinsam für alle Werkzeuge
 
 - Skripte unter `g1pilot/tools/eval/`, Aufruf mit `--help`.
-  `v6_armplaner.py` ist hier nur Hilfsmodul (Kinematikmodell für die
-  Handposition in V7 und V8), keine eigene Messreihe mehr.
+  `v6_armplaner.py` liefert zusätzlich das Kinematikmodell für die
+  Handposition in V7 und V8.
+- **Rohdaten werden immer gespeichert**, auch bei Abbruch mit Strg+C: jede
+  Probe bzw. jeder Schritt steht in einer CSV, die Zusammenfassung daneben.
+- Robotermodell (V6, V7, V8): URDF des Hand-Profils `G1_HANDS`, ohne Angabe
+  die Standardhand Rubber.
 - Ausgabe nach `g1pilot/data/eval/<versuch>/<datum-uhrzeit>/` (anderer Ort:
   `--out <ordner>` oder `G1_EVAL_OUT`). Der Ordner ist in Git ignoriert.
 - Rohdaten als CSV, Zusammenfassung als `summary.json`. Jede CSV beginnt mit
@@ -44,3 +57,16 @@ Nur ein Messpunkt war unvermeidbar (V4, simulierte Zeit), standardmäßig aus:
 Tests der Werkzeuge: `test/test_eval_tools.py`.
 
 Alle Gruppen: [README.md](README.md).
+
+## Daten sichern
+
+Die Ausgabe liegt im gemounteten Ordner `g1pilot/data/eval/` und bleibt
+nach dem Beenden der Container erhalten. Alles in ein Zip packen
+(inklusive `diag_logs/` von `walk_diag`):
+
+```bash
+cd g1pilot && python3 tools/eval/eval_paket.py --seit 2026-12-04
+```
+
+Das Zip landet in `g1pilot/data/` und enthält die Ordner unverändert.
+

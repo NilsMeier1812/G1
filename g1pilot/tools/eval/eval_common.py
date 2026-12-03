@@ -318,6 +318,20 @@ def describe(values):
             "p95": percentile(v, 95), "p99": percentile(v, 99), "max": max(v)}
 
 
+
+def default_urdf():
+    """URDF des aktiven Hand-Profils (G1_HANDS) wie im Stack; ohne Angabe die
+    Standardhand Rubber (seit BA-Stable b58d319 auch am echten Roboter)."""
+    env = dict(os.environ)
+    env.setdefault("G1_HANDS", "rubber")
+    urdf_dir = os.path.join(PKG_ROOT, "description_files", "urdf")
+    try:
+        sys.path.insert(0, PKG_ROOT)
+        from g1pilot.utils.hand_profile import urdf_path
+        return urdf_path(urdf_dir, env=env, log=lambda *a, **k: None)
+    except Exception:
+        return os.path.join(urdf_dir, "g1_29dof_rubber.urdf")
+
 def add_common_args(ap, versuch):
     ap.add_argument("--out", default=None,
                     help="Wurzel der Ausgabe (Default: g1pilot/data/eval bzw. $G1_EVAL_OUT). "

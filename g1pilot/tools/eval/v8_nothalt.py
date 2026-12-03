@@ -648,8 +648,7 @@ def main(argv=None):
     ap.add_argument("--halt-timeout", type=float, default=3.0, help="so lange auf Halt warten [s]")
     ap.add_argument("--sprung", type=float, default=0.15, help="Zielsprung [m]")
     ap.add_argument("--sprung-dauer", type=float, default=3.0, help="Beobachtung je Sprung [s]")
-    ap.add_argument("--urdf", default=os.path.join(ec.PKG_ROOT, "description_files", "urdf",
-                                                   "g1_29dof_inspire_ftp.urdf"))
+    ap.add_argument("--urdf", default=ec.default_urdf())
     ap.add_argument("--no-plot", action="store_true")
     ec.add_common_args(ap, VERSUCH)
     a = ap.parse_args(argv)

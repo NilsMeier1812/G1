@@ -205,7 +205,10 @@ def main(argv=None):
 
     raw_rows, loop_rows, rtf_rows, summary = [], [], [], {"faelle": {}}
     plot_data = {}
+    abgebrochen = None
     for fall in faelle:
+        if abgebrochen:
+            break
         print(f"[v4] Lastfall {fall}: Vorlauf {a.vorlauf:.0f} s ...", flush=True)
         # Last vorbereiten
         if op is not None:
@@ -246,13 +249,19 @@ def main(argv=None):
         t_start = time.monotonic()
         t_end = t_start + a.dauer
         last_print = t_start
-        while time.monotonic() < t_end:
-            import rclpy
-            rclpy.spin_once(node, timeout_sec=0.005)
-            load_tick()
-            if time.monotonic() - last_print > 60:
-                last_print = time.monotonic()
-                print(f"[v4] {fall}: {last_print - t_start:.0f}/{a.dauer:.0f} s", flush=True)
+        try:
+            while time.monotonic() < t_end:
+                import rclpy
+                rclpy.spin_once(node, timeout_sec=0.005)
+                load_tick()
+                if time.monotonic() - last_print > 60:
+                    last_print = time.monotonic()
+                    print(f"[v4] {fall}: {last_print - t_start:.0f}/{a.dauer:.0f} s", flush=True)
+        except KeyboardInterrupt:
+            # Rohdaten bis hierher trotzdem speichern, weitere Lastfaelle auslassen.
+            print(f"[v4] Abbruch durch Bediener in {fall}: speichere, was bis hierher gemessen ist.",
+                  flush=True)
+            abgebrochen = fall
         col.active = False
         t_stop = time.monotonic()
         ev, ticks = col.take()
@@ -308,6 +317,7 @@ def main(argv=None):
                 raw_rows.append([fall, loop, round(t - t_start, 6)])
         for t, k in ticks:
             raw_rows.append([fall, "sim_zustand_tick_ms", round(t - t_start, 6), k])
+        f_sum["abgebrochen"] = abgebrochen == fall
         summary["faelle"][fall] = f_sum
         print(f"[v4] {fall}: Echtzeitfaktor {rtf if rtf is None else round(rtf, 3)} ({methode}); "
               + ", ".join(f"{k} {f_sum['kreise'][k]['ist_hz_wand']:.1f} Hz" for k in LOOPS), flush=True)

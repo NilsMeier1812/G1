@@ -146,8 +146,7 @@ def main(argv=None):
     ap.add_argument("--ab-schritt", type=int, default=1,
                     help="erst ab diesem Schritt vergleichen (1 = alle). Der erste Schritt startet "
                          "oft aus unterschiedlichen Ausgangslagen.")
-    ap.add_argument("--urdf", default=os.path.join(ec.PKG_ROOT, "description_files", "urdf",
-                                                   "g1_29dof_inspire_ftp.urdf"),
+    ap.add_argument("--urdf", default=ec.default_urdf(),
                     help="URDF fuer die Vorwaertskinematik")
     ap.add_argument("--no-fk", action="store_true", help="ohne Vorwaertskinematik (kein pinocchio)")
     ap.add_argument("--no-plot", action="store_true")

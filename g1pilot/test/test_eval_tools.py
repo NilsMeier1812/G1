@@ -191,3 +191,102 @@ def test_v8_slack_and_standstill_detection():
 
 
 # ── V6 ──────────────────────────────────────────────────────────────────
+def test_v6_stage_mapping():
+    import v6_armplaner as v6
+    ev = [("validate", 0, 0.01, 0.01),                 # Direktpruefung
+          ("optimize", 0, 0.30, 0.3), ("validate", 0, 0.02, 0.02),    # Optimierer
+          ("optimize", 0, 0.20, 0.2), ("validate", 0, 0.02, 0.02),    # reduzierter Abstand
+          ("rrt_seed", 0, 0.10, 0.1), ("validate", 0, 0.01, 0.01),    # RRT roh
+          ("optimize", 0, 0.05, 0.05), ("validate", 0, 0.01, 0.01),   # RRT optimiert
+          ("time_param", 0, 0.03, 0.03)]
+    tries = [("direct", 0.05), ("optimized", 0.05), ("optimized", 0.015), ("rrt", 0.05)]
+    st = v6.stage_times(ev, tries, 0.05, 1.0)
+    assert math.isclose(st["direkt"], 0.01)
+    assert math.isclose(st["optimierer"], 0.32)
+    assert math.isclose(st["reduzierter_abstand"], 0.22)
+    assert math.isclose(st["rrt"], 0.17)
+    assert math.isclose(st["zeitparametrierung"], 0.03)
+    assert math.isclose(sum(st.values()), 1.0)
+
+
+def test_v6_small_run(tmp_path):
+    pytest.importorskip("pinocchio")
+    import v6_armplaner as v6
+    assert v6.main(["--only", "unerreichbar", "--reps", "1", "--random", "0", "--no-plot",
+                    "--out", str(tmp_path)]) == 0
+    d = os.path.join(tmp_path, "v6_armplaner", os.listdir(tmp_path / "v6_armplaner")[0])
+    _m, _c, rows = ec.read_csv(os.path.join(d, "laeufe.csv"))
+    assert len(rows) == 4                    # U1-U4, je 1 Wiederholung
+    assert all(r["erfolg"] in ("0", "False", "false") for r in rows)   # unerreichbar bleibt unerreichbar
+    assert all(r["grund"] for r in rows)
+
+
+# ── V1 ──────────────────────────────────────────────────────────────────
+def test_v1_full_run_everything_catalogued(tmp_path):
+    pytest.importorskip("yaml")
+    import v1_code_vergleich as v1
+    assert v1.main(["--out", str(tmp_path)]) == 0
+    d = os.path.join(tmp_path, "v1_code_vergleich", os.listdir(tmp_path / "v1_code_vergleich")[0])
+    with open(os.path.join(d, "summary.json"), encoding="utf-8") as f:
+        s = json.load(f)
+    assert s["nicht_katalogisiert"] == [], s["nicht_katalogisiert"]
+    assert s["abfragen_ohne_tests"] > 0
+    for f in ("abfragen.csv", "launch.csv", "images.csv", "tabelle.md"):
+        assert os.path.exists(os.path.join(d, f)), f
+    _m, _c, rows = ec.read_csv(os.path.join(d, "abfragen.csv"))
+    files = {r["datei"] for r in rows}
+    assert "g1pilot/utils/common.py" in files
+    assert all(r["wirkung"] for r in rows), "jede Fundstelle braucht eine Art des Unterschieds"
+
+
+# ── V5 ──────────────────────────────────────────────────────────────────
+def test_v5_auswerten_ratio_and_settling():
+    import v5_fortbewegung as v5
+    folge = [("vor", "walk", 0.4, 0.0, 0.0, 4.0), ("drehen", "walk", 0.0, 0.0, 0.5, 4.0)]
+    verlauf = []
+    for i in range(400):
+        t = i * 0.02
+        vx = 0.0 if t < 2.0 else (0.3 if t < 4.0 else 0.0)        # Einschwingen 2 s
+        wz = 0.0 if t < 6.0 else 0.5
+        verlauf.append({"t_s": t, "ist_vx": vx, "ist_vy": 0.01, "ist_wz": wz})
+    rows = v5.auswerten(verlauf, folge, 2.0)
+    assert math.isclose(rows[0]["verhaeltnis"], 0.75)
+    assert math.isclose(rows[0]["querfehler"], 0.01)
+    assert math.isclose(rows[1]["verhaeltnis"], 1.0)
+    assert rows[1]["querfehler"] is None
+
+
+def test_v5_parse_folge():
+    import v5_fortbewegung as v5
+    f = v5.parse_folge("stehen:0,0,0:2;vor:0.3,0,0:5")
+    assert f[0][1] == "stand" and f[1][1] == "walk" and f[1][2] == 0.3 and f[1][5] == 5.0
+
+
+def test_v5_headless_small_run(tmp_path):
+    pytest.importorskip("mujoco")
+    pytest.importorskip("onnxruntime")
+    import v5_fortbewegung as v5
+    assert v5.main(["headless", "--policy", "agile_velocity_g1", "--wdh", "1", "--stoesse", "1",
+                    "--folge", "stehen:0,0,0:1;vor:0.4,0,0:4", "--out", str(tmp_path)]) == 0
+    d = os.path.join(tmp_path, "v5_fortbewegung", os.listdir(tmp_path / "v5_fortbewegung")[0])
+    _m, _c, rows = ec.read_csv(os.path.join(d, "verlauf.csv"))
+    assert len(rows) > 100                        # Rohdaten je Regeltakt
+    _m, _c, ab = ec.read_csv(os.path.join(d, "abschnitte.csv"))
+    assert any(r["abschnitt"] == "vor" and r["verhaeltnis"] for r in ab)
+    assert os.path.exists(os.path.join(d, "stoesse.csv"))
+
+
+# ── Protokoll (V2, V9, V11) ────────────────────────────────────────────
+def test_protokoll_writes_each_step(tmp_path, monkeypatch):
+    import builtins
+    import protokoll
+    answers = iter(["", "n", "hakt", "z 4", "", "q"])
+    monkeypatch.setattr(builtins, "input", lambda *_a: next(answers))
+    assert protokoll.main(["v2", "--betriebsart", "sim", "--out", str(tmp_path)]) == 0
+    d = os.path.join(tmp_path, "v2_funktion", os.listdir(tmp_path / "v2_funktion")[0])
+    _m, _c, rows = ec.read_csv(os.path.join(d, "schritte.csv"))
+    assert [r["ergebnis"] for r in rows] == ["ok", "nicht ok", "ok"]
+    assert rows[1]["notiz"] == "hakt" and rows[2]["zahl"] == "4"
+    with open(os.path.join(d, "summary.json"), encoding="utf-8") as f:
+        s = json.load(f)
+    assert s["abgebrochen"] and s["schritte_erfasst"] == 3
