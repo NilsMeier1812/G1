@@ -55,7 +55,7 @@ Belegung (Details: g1pilot/docs/11-A-Controller.md):
                Solange ein Ablauf-Schritt / eine Pose der GUI faehrt, bewegen
                die Sticks die Haende nicht (ein Hand-Ziel braeche die Fahrt ab).
   PS           NOT-HALT (ps_estop=false: nur Stopp wie Kreuz)
-  R1 + L1 + PS (2 s halten, Controller vibriert)  VOLL-NOTAUS: ganzer G1
+  R1 + L1 + PS (1,5 s halten, Controller vibriert)  VOLL-NOTAUS: ganzer G1
                in Damp (auch die Beine, /g1pilot/full_emergency_stop).
                Vorzeitig loslassen bricht ab. Zurueck: START quittiert,
                der G1 bleibt in Damp; Aufstehen nur ueber die Startleiste
@@ -136,6 +136,9 @@ def quick_arrows(combo):
 SELECTION_LABEL = {"left": "LINKS", "right": "RECHTS", "both": "BEIDE",
                    "mirror": "BEIDE gespiegelt"}
 MODE_LABEL = {"move": "Verschieben", "turn": "Drehen"}
+# Haltezeit VOLL-NOTAUS -- EINE Quelle fuer Controller (R1 + L1 + PS) und
+# Demo-GUI-Knopf (Nils 2026-12-03: ueberall 1,5 s). Param full_estop_hold_s.
+FULL_ESTOP_HOLD_S = 1.5
 
 # Farben (RGB 0..255) -- Controller-LED und RViz-Marker gleich.
 COLORS = {
@@ -202,7 +205,7 @@ class ArmTeleopLogic:
 
     def __init__(self, deadzone=0.12, expo=0.4, speed="Normal", home_hold_s=1.0,
                  selection="right", max_speed="Schnell", ps_estop=True,
-                 full_estop_hold_s=2.0, full_estop_gap_s=0.3,
+                 full_estop_hold_s=FULL_ESTOP_HOLD_S, full_estop_gap_s=0.3,
                  walk_deadman=False, trigger_modes=False, axis_snap_deg=20.0,
                  mirror_hold_s=2.0, mirror_gap_s=0.3, waist_yaw=False,
                  quick_timeout_s=1.5):
@@ -836,7 +839,7 @@ def main(args=None):
             self.declare_parameter("home_hold_s", 1.0)
             # Voll-Notaus: R1 + L1 + PS so lange halten (s), Controller vibriert
             # waehrenddessen. 0 = Voll-Notaus am Controller abgeschaltet.
-            self.declare_parameter("full_estop_hold_s", 2.0)
+            self.declare_parameter("full_estop_hold_s", FULL_ESTOP_HOLD_S)
             # Arm spiegeln: Steuerkreuz links/rechts + Kreuz so lange halten (s),
             # Controller vibriert waehrenddessen. 0 = Spiegeln abgeschaltet.
             self.declare_parameter("mirror_hold_s", 2.0)

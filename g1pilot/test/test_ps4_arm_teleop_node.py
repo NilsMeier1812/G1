@@ -270,7 +270,7 @@ def test_real_settings_end_to_end(rig):
 
 def test_full_estop_hold_rumble_abort_and_trigger(rig):
     """R1 + L1 + PS: Vibration ueber die Haltezeit, vorzeitiges Loslassen
-    stoppt sie und loest nichts aus; 2 s gehalten -> full_emergency_stop
+    stoppt sie und loest nichts aus; 1,5 s gehalten -> full_emergency_stop
     (vor emergency_stop), lange Vibration, Status VOLL-NOTAUS; START gibt frei."""
     g, st = rig.got, rig.state
     rumbles = lambda: [json.loads(m.data).get("rumble") for _, m in g["feedback"]  # noqa: E731
@@ -285,12 +285,12 @@ def test_full_estop_hold_rumble_abort_and_trigger(rig):
         st["buttons"][b] = 0
     assert wait_for(lambda: {"ms": 0} in rumbles()[n_fb:], 2.0)
     hold_rumble = [r for r in rumbles()[n_fb:] if r.get("ms", 0) > 0]
-    assert hold_rumble and hold_rumble[0]["ms"] >= 2000 and hold_rumble[0]["strong"] == 1.0
+    assert hold_rumble and hold_rumble[0]["ms"] >= 1800 and hold_rumble[0]["strong"] == 1.0
     assert len(hold_rumble) == 1, "Quittungs-Vibration (PS-NOT-HALT) darf nicht dazwischen"
     time.sleep(0.5)
     assert g["full"] == []
     assert g["estop"], "PS allein: Oberkoerper-NOT-HALT wie bisher"
-    # 2) START quittiert den PS-NOT-HALT, dann 2 s halten -> Voll-Notaus
+    # 2) START quittiert den PS-NOT-HALT, dann 1,5 s halten -> Voll-Notaus
     rig.start()
     assert wait_for(lambda: rig.status().get("estop") is False, 3.0)
     t_press = time.monotonic()
@@ -298,7 +298,7 @@ def test_full_estop_hold_rumble_abort_and_trigger(rig):
         st["buttons"][b] = 1
     assert wait_for(lambda: len(g["full"]) == 1, 4.0)
     t_full = g["full"][0][0]
-    assert 1.9 <= t_full - t_press <= 2.6
+    assert 1.4 <= t_full - t_press <= 2.1
     assert g["full"][0][1].data is True
     late = [t for t, m in g["estop"] if t >= t_full - 0.01]
     assert late, "nach dem Voll-Notaus auch emergency_stop"

@@ -80,7 +80,7 @@ from g1pilot.teleoperation import shared_state
 from g1pilot.teleoperation import sequence_runner as sr
 from g1pilot.teleoperation.sequence_editor import SequenceEditor
 from g1pilot.teleoperation.phone import link as phone_link
-from g1pilot.teleoperation.ps4_arm_teleop import mirror_twist
+from g1pilot.teleoperation.ps4_arm_teleop import FULL_ESTOP_HOLD_S, mirror_twist
 from g1pilot.manipulation.waist_yaw import (
     WAIST_CENTER_TOPIC, WAIST_RATE_TOPIC, WAIST_STATE_TOPIC, STATE_STALE_S, rotate_twist_yaw,
 )
@@ -148,9 +148,8 @@ HISTORY_LEN = 200
 
 SIM_SHUTDOWN_TRIGGER = "/ros2_ws/src/g1pilot/.sim_shutdown_request"
 QUIT_CONFIRM_MS = 4000      # so lange gilt der erste Klick als »scharf«
-# VOLL-NOTAUS-Knopf: so lange ununterbrochen halten (Controller: 2 s fuer
-# R1 + L1 + PS). Kuerzer, weil der Druck selbst schon den NOT-HALT ausloest.
-FULL_ESTOP_HOLD_S = 1.5
+# VOLL-NOTAUS-Knopf: FULL_ESTOP_HOLD_S (oben importiert) halten -- dieselbe Zeit
+# wie R1 + L1 + PS am Controller, eine Quelle in ps4_arm_teleop.
 QUIT_ACK_TIMEOUT_MS = 3000  # Watcher loescht die Datei -> sonst Hinweis
 # »Real beenden«: erst Laufen stoppen und die Arme sicher an den Onboard-Regler
 # zurueckgeben (DISABLE: Rueckfahrt in die Pose vom ENABLE, dann Gewichtsrampe),
