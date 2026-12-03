@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Hand-Profile (eigene starre Haende in der Sim, z. B. die Box-Haken).
+"""Hand-Profile (eigene starre Haende, z. B. die Box-Haken; Sim und real).
 
-Prueft die Auswahl (G1_HANDS / G1_INSPIRE_HANDS, real unberuehrt), dass die
+Prueft die Auswahl (G1_HANDS / G1_INSPIRE_HANDS, real ohne Rueckfall), dass die
 committeten Modelle zu hand.yaml/STL passen, und dass MuJoCo-Modell und URDF
 (IK, Kollisions-Gate, Armplaner) dieselbe Hand am selben Ort haben.
 """
@@ -25,21 +25,30 @@ PROFILE = "haken"
 
 
 # ── Auswahl ──────────────────────────────────────────────────────────────
+SIM = {"G1_SIM_MODE": "true"}
+
+
 @pytest.mark.parametrize("env,profile,urdf", [
-    ({}, "rubber", "g1_29dof_inspire_ftp.urdf"),
-    ({"G1_INSPIRE_HANDS": "1"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
-    ({"G1_INSPIRE_HANDS": "0"}, "rubber", "g1_29dof_inspire_ftp.urdf"),
-    ({"G1_HANDS": "inspire"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
-    ({"G1_HANDS": "rubber", "G1_INSPIRE_HANDS": "1"}, "rubber", "g1_29dof_inspire_ftp.urdf"),
+    # Sim: altes Flag G1_INSPIRE_HANDS, wenn G1_HANDS leer
+    (SIM, "rubber", "g1_29dof_rubber.urdf"),
+    ({**SIM, "G1_INSPIRE_HANDS": "1"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
+    ({**SIM, "G1_INSPIRE_HANDS": "0"}, "rubber", "g1_29dof_rubber.urdf"),
+    ({**SIM, "G1_HANDS": "inspire"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
+    ({**SIM, "G1_HANDS": "rubber", "G1_INSPIRE_HANDS": "1"}, "rubber", "g1_29dof_rubber.urdf"),
+    # Real: leer = Inspire (G1_INSPIRE_HANDS schaltet dort nur die Bridge)
+    ({}, "inspire", "g1_29dof_inspire_ftp.urdf"),
+    ({"G1_INSPIRE_HANDS": "0"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
+    ({"G1_HANDS": "rubber", "G1_SIM_MODE": "false"}, "rubber", "g1_29dof_rubber.urdf"),
     ({"G1_HANDS": "haken", "G1_SIM_MODE": "true", "G1_INSPIRE_HANDS": "1"},
      "haken", "g1_29dof_hand_haken.urdf"),
     ({"G1_HANDS": " Haken ", "G1_SIM_MODE": "true"}, "haken", "g1_29dof_hand_haken.urdf"),
-    # Real-Pfad: eigene Profile werden ignoriert -> wie bisher Inspire-URDF
+    # Real-Pfad (seit 2026-11-27): eigene Profile gelten auch dort
     ({"G1_HANDS": "haken", "G1_SIM_MODE": "false", "G1_INSPIRE_HANDS": "1"},
-     "inspire", "g1_29dof_inspire_ftp.urdf"),
-    ({"G1_HANDS": "haken"}, "rubber", "g1_29dof_inspire_ftp.urdf"),
+     "haken", "g1_29dof_hand_haken.urdf"),
+    ({"G1_HANDS": "haken"}, "haken", "g1_29dof_hand_haken.urdf"),
+    ({"G1_HANDS": "inspire", "G1_SIM_MODE": "false"}, "inspire", "g1_29dof_inspire_ftp.urdf"),
     # Unsinn im Namen -> kein Pfad-Basteln
-    ({"G1_HANDS": "../x", "G1_SIM_MODE": "true"}, "rubber", "g1_29dof_inspire_ftp.urdf"),
+    ({"G1_HANDS": "../x", "G1_SIM_MODE": "true"}, "rubber", "g1_29dof_rubber.urdf"),
 ])
 def test_profile_selection(env, profile, urdf):
     assert hp.hand_profile(env) == profile
@@ -49,7 +58,7 @@ def test_profile_selection(env, profile, urdf):
 
 def test_mjcf_names():
     assert hp.mjcf_file_name({"G1_INSPIRE_HANDS": "1"}) == "g1_29dof_inspire_ftp.xml"
-    assert hp.mjcf_file_name({}) == "g1_29dof.xml"
+    assert hp.mjcf_file_name({"G1_SIM_MODE": "true"}) == "g1_29dof.xml"
     assert hp.mjcf_file_name({"G1_HANDS": "haken", "G1_SIM_MODE": "true"}) == \
         "g1_29dof_hand_haken.xml"
 
@@ -62,6 +71,66 @@ def test_urdf_path_fallback(tmp_path):
     assert p.endswith("g1_29dof_inspire_ftp.urdf") and msgs
     p = hp.urdf_path(URDF_DIR, {"G1_HANDS": PROFILE, "G1_SIM_MODE": "true"})
     assert p.endswith(f"g1_29dof_hand_{PROFILE}.urdf")
+
+
+@pytest.mark.parametrize("hands", ["gibtsnicht", "../x", "Haken!"])
+def test_urdf_path_real_no_fallback(tmp_path, hands):
+    """Echter Roboter: fehlendes Profil-URDF oder Unsinn im Namen -> Abbruch
+    (HandProfileError), nie still das Inspire-URDF."""
+    (tmp_path / "g1_29dof_inspire_ftp.urdf").write_text("<robot/>")
+    for env in ({"G1_HANDS": hands, "G1_SIM_MODE": "false"}, {"G1_HANDS": hands}):
+        with pytest.raises(hp.HandProfileError):
+            hp.urdf_path(str(tmp_path), env, log=None)
+
+
+def test_urdf_path_real_ok():
+    real = {"G1_SIM_MODE": "false"}
+    assert hp.urdf_path(URDF_DIR, {**real, "G1_HANDS": PROFILE}).endswith(
+        f"g1_29dof_hand_{PROFILE}.urdf")
+    for hands in ("inspire", ""):
+        assert hp.urdf_path(URDF_DIR, {**real, "G1_HANDS": hands}).endswith(
+            "g1_29dof_inspire_ftp.urdf")
+    assert hp.urdf_path(URDF_DIR, {**real, "G1_HANDS": "rubber"}).endswith(
+        "g1_29dof_rubber.urdf")
+
+
+def test_urdf_path_rubber_missing(tmp_path):
+    """Rubber-URDF fehlt: real Abbruch, Sim Rueckfall mit Warnung."""
+    (tmp_path / "g1_29dof_inspire_ftp.urdf").write_text("<robot/>")
+    with pytest.raises(hp.HandProfileError):
+        hp.urdf_path(str(tmp_path), {"G1_HANDS": "rubber"}, log=None)
+    msgs = []
+    p = hp.urdf_path(str(tmp_path), {**SIM, "G1_HANDS": "rubber"}, log=msgs.append)
+    assert p.endswith("g1_29dof_inspire_ftp.urdf") and msgs
+
+
+def test_rubber_urdf_current():
+    """Committetes Rubber-URDF passt zu g1_29dof.xml/Meshes/Generator."""
+    out = subprocess.run([sys.executable, os.path.join(TOOLS, "gen_rubber_urdf.py"), "--check"],
+                         capture_output=True, text=True, cwd=TOOLS)
+    assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_rubber_urdf_model():
+    """Rubber-URDF: Hand 0,17 kg (aus MuJoCo), TCP wie bisher, keine Inspire-Finger,
+    Kollisionsgeometrie vorhanden."""
+    pin = pytest.importorskip("pinocchio")
+    urdf = os.path.join(URDF_DIR, "g1_29dof_rubber.urdf")
+    model, col = pin.buildModelsFromUrdf(urdf, package_dirs=[REPO],
+                                         geometry_types=[pin.GeometryType.COLLISION])
+    names = [model.names[i] for i in range(model.njoints)]
+    assert not any("index" in n or "thumb" in n for n in names)
+    insp = pin.buildModelFromUrdf(os.path.join(URDF_DIR, "g1_29dof_inspire_ftp.urdf"))
+    for side, y in (("left", 0.003), ("right", -0.003)):
+        fid = model.getFrameId(f"{side}_hand_point_contact")
+        assert np.allclose(model.frames[fid].placement.translation, [0.0915, y, 0], atol=1e-6)
+        assert any(g.parentFrame == model.getFrameId(f"{side}_hand_tool_link")
+                   or model.frames[g.parentFrame].name == f"{side}_hand_tool_link"
+                   or g.name.startswith(f"{side}_hand_tool_link") for g in col.geometryObjects)
+    # Gesamtmasse: Rubber deutlich leichter als Inspire (2 x 0,17 vs 2 x 0,88 kg)
+    m_r = sum(i.mass for i in model.inertias)
+    m_i = sum(i.mass for i in insp.inertias)
+    assert 1.2 < m_i - m_r < 1.6
 
 
 def _sim_config(env):
@@ -291,3 +360,36 @@ def test_adjust_write_mount_keeps_comments(tmp_path):
     t = f.read_text()
     assert "offset_mm: [1.5, -2, 0]   # mm" in t and "rotate_deg: [0, 90, 0]" in t
     assert "# Kommentar" in t
+
+
+# ── Rubber-URDF (Sim und real, seit 2026-12-03) ──────────────────────────
+@pytest.fixture(scope="module")
+def ik_rubber():
+    pytest.importorskip("pinocchio")
+    from g1pilot.utils.ik_solver import G1IKSolver
+    urdf = os.path.join(URDF_DIR, "g1_29dof_rubber.urdf")
+    return G1IKSolver(urdf_path=urdf, mesh_dir=REPO, debug=False)
+
+
+def test_rubber_gate_and_spheres(ik_rubber):
+    """Rubber-Hand steckt im Selbstkollisions-Gate und im Kugelmodell des
+    Planers; Kugeln umschliessen die Flaechen (<= 2 mm), Reichweite ~0,17 m."""
+    ik = ik_rubber
+    cm = ik.collision_model
+    pairs = {(cm.geometryObjects[p.first].name, cm.geometryObjects[p.second].name)
+             for p in cm.collisionPairs}
+    assert any("hand_tool" in a or "hand_tool" in b for a, b in pairs)
+    assert not ik.arm_command_in_collision(np.zeros(29), hard=True)
+    sys.path.insert(0, os.path.dirname(__file__))
+    from sphere_coverage import hand_surface_gap
+    from g1pilot.manipulation.arm_geometry import ArmGeometry, HAND_LINK_MIN
+    geom = ArmGeometry(ik.model, ik.collision_model)
+    for side in ("left", "right"):
+        sp = geom.spheres[side]
+        hand = sp["link"] >= HAND_LINK_MIN
+        reach = np.max(sp["c"][hand, 0] + sp["r"][hand])
+        assert 0.16 < reach < 0.20, reach                      # Rubber bis x ~0,173 m
+        gaps = hand_surface_gap(ik.model, ik.collision_model, geom, side, HAND_LINK_MIN)
+        assert any("hand_tool" in n for n in gaps)
+        worst = max(gaps, key=gaps.get)
+        assert gaps[worst] <= 0.002, (side, worst, gaps[worst])
