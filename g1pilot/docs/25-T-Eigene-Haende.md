@@ -10,13 +10,18 @@ MuJoCo-Modell und ein URDF, die beide dieselbe Hand am selben Ort haben. Alles
 Erzeugte wird committet; zur Laufzeit braucht niemand trimesh.
 
 Die Auswahl läuft über `G1_HANDS` (`inspire`, `rubber` oder Profilname). Ohne
-`G1_HANDS` gilt wie bisher `G1_INSPIRE_HANDS`. Eigene Profile wirken in Sim und
-real (seit 2026-11-27; vorher nur bei `G1_SIM_MODE=true`). Real gibt es keinen
+`G1_HANDS` gilt in der Sim wie bisher `G1_INSPIRE_HANDS`, real heißt leer
+`inspire`. Sim und real sind identisch (Rubber, Inspire, eigene Profile; eigene
+Profile real seit 2026-11-27, Rubber real seit 2026-12-03). URDFs: Inspire
+`g1_29dof_inspire_ftp.urdf`, Rubber `g1_29dof_rubber.urdf`
+(`tools/gen_rubber_urdf.py`, aus `g1_29dof.xml`, gleicher TCP wie Inspire,
+Zerlegung in `unitree_robots/g1/generated_rubber/`), eigene Profile
+`g1_29dof_hand_<name>.urdf`. Real gibt es keinen
 Rückfall: ungültiger Name oder fehlendes Profil-URDF -> `urdf_path()` wirft
 `HandProfileError` (robot_state-Launch, arm_controller, IK brechen ab), `start.sh`
 bricht schon vorher auf dem Host ab. Die Sim fällt weiter mit Warnung auf das
-Inspire-URDF bzw. die Rubber-Hand zurück. Real erzwingt ein eigenes Profil
-`G1_INSPIRE_HANDS=0` (start.sh, Start-GUI, zusätzlich `bringup_real.launch.py`).
+Inspire-URDF bzw. die Rubber-Hand zurück. Real erzwingt bei Rubber und eigenem
+Profil `G1_INSPIRE_HANDS=0` (start.sh, Start-GUI, zusätzlich `bringup_real.launch.py`).
 Zentrale Regel: `g1pilot/utils/hand_profile.py` (gleiche Regel ohne
 g1pilot-Import in `simulate_python/config.py` und `scene_editor/build_env_scene.py`).
 

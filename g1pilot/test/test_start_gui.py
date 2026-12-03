@@ -58,6 +58,8 @@ def test_real_launch_hand_profile():
     # Eigenes Profil: nie die Inspire-Bridge, auch wenn der Schalter an ist
     L = core.real_launch(_real_vals(hand_profile="haken"), rebuild=False, base_env={})
     assert L.env["G1_HANDS"] == "haken" and L.env["G1_INSPIRE_HANDS"] == "0"
+    L = core.real_launch(_real_vals(hand_profile="rubber"), rebuild=False, base_env={})
+    assert L.env["G1_HANDS"] == "rubber" and L.env["G1_INSPIRE_HANDS"] == "0"
 
 
 def test_real_launch_env():
@@ -331,7 +333,7 @@ def test_real_view_gate(win, monkeypatch):
 
 
 def test_real_view_custom_hand(win, monkeypatch):
-    """Real: montierte Hand wie in der Sim waehlbar (ohne Rubber); eigenes
+    """Real: montierte Hand wie in der Sim waehlbar (Rubber, Inspire, Custom); eigenes
     Profil -> Inspire-Bridge aus, G1_HANDS gesetzt, Auswahl gemerkt."""
     from start_gui.views import RealView
     customs = core.list_hand_profiles()
@@ -339,8 +341,9 @@ def test_real_view_custom_hand(win, monkeypatch):
     v = RealView(win, nics=[("enp0s31f6", "192.168.123.222/24")])
     win.show_view(v)
     monkeypatch.setattr(win, "start_process", win._fake_start)
-    assert set(v.hands_picker.kind.cards) == {"inspire", "custom"}
-    assert v.hands_picker.kind.value() in ("inspire", "custom")
+    assert set(v.hands_picker.kind.cards) == {"rubber", "inspire", "custom"}   # wie Sim
+    v.hands_picker.kind.cards["rubber"].click()
+    assert not v.hands_picker.custom_box.isVisibleTo(v) and not v.hands.isEnabled()
     v.hands_picker.kind.cards["inspire"].click()
     assert not v.hands_picker.custom_box.isVisibleTo(v) and v.hands.isEnabled()
     v.hands_picker.kind.cards["custom"].click()

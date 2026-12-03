@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """HAENDE-Seite in GREIFEN nur mit Inspire-Haenden: Sim mit Rubber oder eigenem
 starren Profil (G1_HANDS) -> Knopf ausgegraut, Seite nicht erreichbar.
-Real frei mit Inspire-Haenden, ausgegraut mit eigenem starren Profil."""
+Real genauso (Rubber/eigenes Profil aus, Inspire frei; leer = Inspire)."""
 import os
 import time
 
@@ -26,7 +26,8 @@ def test_hands_controllable_rule():
     assert f({"G1_SIM_MODE": "true", "G1_INSPIRE_HANDS": "1"})       # altes Flag
     assert not f({"G1_SIM_MODE": "true"})                             # Default rubber
     assert f({"G1_SIM_MODE": "false"})                                # real: Inspire
-    assert f({"G1_SIM_MODE": "false", "G1_HANDS": "rubber"})
+    assert not f({"G1_SIM_MODE": "false", "G1_HANDS": "rubber"})   # real mit Rubber
+    assert f({"G1_SIM_MODE": "false", "G1_INSPIRE_HANDS": "0"})      # real leer = Inspire
     assert f({"G1_SIM_MODE": "false", "G1_HANDS": "inspire"})
     assert not f({"G1_SIM_MODE": "false", "G1_HANDS": "haken"})    # real mit Haken
 
@@ -59,7 +60,8 @@ def make_gui(monkeypatch):
 
 
 @pytest.mark.parametrize("sim,hands,ok", [("true", "rubber", False), ("true", "haken", False),
-                                          ("true", "inspire", True), ("false", "", True)])
+                                          ("true", "inspire", True), ("false", "", True),
+                                          ("false", "rubber", False)])
 def test_hands_button_follows_profile(make_gui, sim, hands, ok):
     g = make_gui(sim, hands)
     mp = g.manip_panel

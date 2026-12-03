@@ -511,7 +511,7 @@ class RealView(Page):
         self.monitor.updated.connect(self._on_link)
 
         # 2) Montierte Haende ----------------------------------------------
-        #    Gleiche Auswahl wie in der Sim (ohne Rubber). Das Profil bestimmt
+        #    Gleiche Auswahl wie in der Sim (Rubber, Inspire, Custom). Das Profil bestimmt
         #    Armplaner-Kugeln, Selbstkollision, IK-TCP, Schwerkraft und RViz.
         self.section("Montierte Hände")
         self.hands_picker = HandPicker(app, core.REAL_HAND_KIND_CHOICES,

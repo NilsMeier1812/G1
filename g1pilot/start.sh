@@ -15,7 +15,7 @@
 #         Umgebung -> Haende (Rubber/Inspire/Custom) -> Lauf-Policy
 #         -> Navigation -> RViz -> Rebuild.
 #  REAL : Unitree-Loco-Controller (loco_client) + Arm-Manipulation +
-#         Inspire-Haende via Modbus TCP oder eigenes Hand-Profil (Haken).
+#         Haende wie Sim: Rubber, Inspire (Modbus TCP) oder eigenes Profil.
 #         Netzwerk-Interface (Auto-Erkennung) -> montierte Haende (Profil,
 #         ohne Rueckfall) -> Inspire-Bridge + IPs -> RViz ->
 #         Rebuild, plus SICHERHEITS-BESTAETIGUNG (der Roboter bewegt sich!).
@@ -191,6 +191,14 @@ choose_custom_hand() {
     fi
   fi
 }
+# Rubber-URDF (g1_29dof_rubber.urdf) aktuell? Sonst neu erzeugen. Exit 0/1.
+_rubber_gen=../unitree_mujoco/unitree_robots/g1/tools/gen_rubber_urdf.py
+ensure_rubber_urdf() {
+  python3 "$_rubber_gen" --check >/dev/null 2>&1 && return 0
+  echo -e "${Y}[start] Rubber-URDF veraltet oder fehlt -> erzeuge neu ...${R}"
+  python3 "$_rubber_gen" || return 1
+  python3 "$_rubber_gen" --check >/dev/null 2>&1
+}
 # Profil-Modelle (MuJoCo + URDF) aktuell zu hand.yaml/STL? Sonst neu erzeugen.
 #   Exit 0 = aktuell, 1 = fehlt/nicht erzeugbar.
 ensure_hand_profile() {
@@ -243,16 +251,27 @@ if [ "$G1_MODE" = "real" ]; then
   #   Bestimmt das Modell fuer Armplaner-Kugeln, Selbstkollisions-Gate, IK-TCP,
   #   Schwerkraft-Feedforward und RViz. MUSS zur echten Hand passen! Real gibt
   #   es KEINEN Rueckfall: fehlt das Profil oder ist es nicht erzeugbar, bricht
-  #   der Start ab (Rubber gibt es real nicht -> wie Inspire).
+  #   der Start ab. Auswahl wie in der Sim: Rubber, Inspire, Custom.
   _hands_cur="${G1_HANDS:-}"
   case "$_hands_cur" in
-    ""|inspire|rubber) _hand_kind_cur=inspire ;;
-    *)                 _hand_kind_cur=custom ;;
+    "")             _hand_kind_cur=inspire ;;
+    inspire|rubber) _hand_kind_cur="$_hands_cur" ;;
+    *)              _hand_kind_cur=custom ;;
   esac
-  ask_menu "R2) Welche Haende sind am G1 montiert?" 1 "$_hand_kind_cur" \
+  ask_menu "R2) Welche Haende sind am G1 montiert?" 2 "$_hand_kind_cur" \
+    "Rubber Haende  — starre Unitree-Standardhand|rubber" \
     "Inspire Haende — Finger steuerbar + Kraftsensoren (Modbus-Bridge)|inspire" \
     "Custom Haende  — eigene starre Haende (hands/<profil>, z. B. Box-Haken)|custom"
-  if [ "$REPLY_VALUE" = "custom" ]; then
+  if [ "$REPLY_VALUE" = "rubber" ]; then
+    export G1_HANDS=rubber
+    if ! ensure_rubber_urdf; then
+      echo -e "${Y}[start] Rubber-URDF fehlt oder ist nicht erzeugbar — Abbruch (kein Rueckfall).${R}"
+      echo -e "${Y}        Erzeugen: ../unitree_mujoco/unitree_robots/g1/tools/gen_rubber_urdf.py${R}"
+      exit 1
+    fi
+    # Starre Hand: keine Inspire-Finger -> keine Modbus-Bridge.
+    export G1_INSPIRE_HANDS=0
+  elif [ "$REPLY_VALUE" = "custom" ]; then
     _custom_cur=""
     [ "$_hand_kind_cur" = "custom" ] && _custom_cur="$_hands_cur"
     choose_custom_hand R2 "$_custom_cur"
@@ -316,9 +335,10 @@ if [ "$G1_MODE" = "real" ]; then
     _hands_lbl=$( [ "${G1_INSPIRE_HANDS}" = "1" ] && echo "Modbus ${G1_HAND_LEFT_HOST} / ${G1_HAND_RIGHT_HOST}" || echo "Bridge aus" )
     echo -e "   Haende         : ${G}G1_HANDS=inspire G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS}${R} ${DIM}(${_hands_lbl})${R}"
   else
-    echo -e "   Haende         : ${Y}G1_HANDS=${G1_HANDS}${R} ${DIM}(eigenes Profil hands/${G1_HANDS}, keine Inspire-Bridge)${R}"
+    if [ "${G1_HANDS}" = "rubber" ]; then _hands_lbl="Rubber-Hand"; else _hands_lbl="eigenes Profil hands/${G1_HANDS}"; fi
+    echo -e "   Haende         : ${Y}G1_HANDS=${G1_HANDS}${R} ${DIM}(${_hands_lbl}, keine Inspire-Bridge)${R}"
     echo -e "   ${Y}Montiert = Profil? Planer, Selbstkollision, IK und Schwerkraft rechnen mit dieser Hand${R}"
-    echo -e "   ${Y}(Masse aus hand.yaml — gewogen?).${R}"
+    if [ "${G1_HANDS}" != "rubber" ]; then echo -e "   ${Y}(Masse aus hand.yaml — gewogen?).${R}"; fi
   fi
   echo -e "   RViz           : ${G}USE_RVIZ=${USE_RVIZ}${R}"
   echo -e "   Geh-Limits     : ${G}vx=${G1_MAX_VX:-0.4} vy=${G1_MAX_VY:-0.3} vyaw=${G1_MAX_VYAW:-0.4}${R}"
@@ -401,7 +421,11 @@ else
   if [ "$G1_HANDS" = "inspire" ]; then export G1_INSPIRE_HANDS=1; else export G1_INSPIRE_HANDS=0; fi
   # Eigenes Profil: Modell aktuell zu hand.yaml/STL? Sonst jetzt neu erzeugen.
   case "$G1_HANDS" in
-    inspire|rubber) ;;
+    inspire) ;;
+    rubber)
+      ensure_rubber_urdf || \
+        echo -e "${Y}[start] Rubber-URDF fehlt -> IK/Planer nutzen das Inspire-URDF (nur Sim).${R}"
+      ;;
     *)
       if ! ensure_hand_profile "$G1_HANDS"; then
         echo -e "${Y}[start] Hand-Profil '${G1_HANDS}' nicht erzeugbar -> starte mit Rubber-Hand.${R}"

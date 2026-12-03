@@ -2,12 +2,18 @@
 
 G1_HANDS waehlt das Hand-Profil:
   inspire   Inspire-FTP-Haende (Finger steuerbar, Bridge laeuft)
-  rubber    starre Rubber-Hand (MuJoCo-Standardmodell)
+  rubber    starre Rubber-Hand (Unitree-Standardhand, eigenes URDF
+            g1_29dof_rubber.urdf aus tools/gen_rubber_urdf.py)
   <profil>  eigenes starres Werkzeug aus unitree_robots/g1/hands/<profil>/
             (z. B. "haken"), erzeugt von tools/gen_hand_profile.py
 
-Ist G1_HANDS leer, gilt das alte Verhalten ueber G1_INSPIRE_HANDS (1 = inspire,
-sonst rubber). Rubber und Inspire teilen sich das Inspire-URDF.
+Ist G1_HANDS leer, gilt in der Sim das alte Verhalten ueber G1_INSPIRE_HANDS
+(1 = inspire, sonst rubber); am echten Roboter heisst leer immer inspire (dort
+schaltet G1_INSPIRE_HANDS nur die Modbus-Bridge).
+
+Sim und real sind identisch (seit 2026-12-03): rubber, inspire und eigene
+Profile, jedes mit eigenem URDF (Rubber bis dahin mit dem Inspire-URDF, dessen
+Masse 0,88 kg statt 0,17 kg je Hand ist).
 
 Echter Roboter (G1_SIM_MODE != true, seit 2026-11-27): eigene Profile gelten
 auch dort (Kugelmodell des Armplaners, Selbstkollisions-Gate, IK-TCP,
@@ -28,6 +34,7 @@ INSPIRE = "inspire"
 RUBBER = "rubber"
 BUILTIN = (INSPIRE, RUBBER)
 DEFAULT_URDF = "g1_29dof_inspire_ftp.urdf"
+RUBBER_URDF = "g1_29dof_rubber.urdf"
 _NAME_RE = re.compile(r"^[a-z0-9_]+$")
 _TRUE = ("1", "true", "yes", "on")
 
@@ -48,6 +55,8 @@ def hand_profile(env=None) -> str:
         return p
     if p and _NAME_RE.match(p):
         return p
+    if not _sim_mode(env):
+        return INSPIRE
     return INSPIRE if str(env.get("G1_INSPIRE_HANDS", "0")).strip().lower() in _TRUE else RUBBER
 
 
@@ -62,9 +71,10 @@ def inspire_active(env=None) -> bool:
 
 def urdf_file_name(env=None) -> str:
     """URDF fuer IK, Armplaner, Kollisions-Gate und robot_state_publisher.
-    Rubber und Inspire teilen sich wie bisher das Inspire-URDF (der TCP ist bei
-    beiden gleich); nur eigene Profile haben ein eigenes URDF."""
+    Jedes Profil hat sein eigenes (Rubber und Inspire mit gleichem TCP)."""
     p = hand_profile(env)
+    if p == RUBBER:
+        return RUBBER_URDF
     return f"g1_29dof_hand_{p}.urdf" if is_custom(p) else DEFAULT_URDF
 
 
@@ -87,8 +97,10 @@ def urdf_path(urdf_dir: str, env=None, log=print) -> str:
             raise HandProfileError(
                 f"[hand_profile] {path} fehlt (Profil '{hand_profile(env)}' nicht erzeugt?). "
                 f"Echter Roboter: kein Rueckfall auf {DEFAULT_URDF} -> Abbruch. "
-                f"Erzeugen: unitree_mujoco/unitree_robots/g1/tools/hand_tool.sh build "
-                f"{hand_profile(env)}")
+                + ("Erzeugen: unitree_mujoco/unitree_robots/g1/tools/gen_rubber_urdf.py"
+                   if name == RUBBER_URDF else
+                   f"Erzeugen: unitree_mujoco/unitree_robots/g1/tools/hand_tool.sh build "
+                   f"{hand_profile(env)}"))
         if log:
             log(f"[hand_profile] WARN: {path} fehlt (Profil nicht erzeugt / nicht gebaut?) "
                 f"-> nutze {DEFAULT_URDF}.")

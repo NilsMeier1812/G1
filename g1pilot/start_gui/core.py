@@ -57,12 +57,9 @@ HAND_KIND_CHOICES = [
     ("inspire", "Inspire", "Finger steuerbar, Kraftsensoren"),
     ("custom", "Custom", "eigene starre Hände aus dem CAD, z. B. Haken"),
 ]
-# Echter Roboter: welche Haende sind MONTIERT? (Rubber gibt es real nicht.)
+# Echter Roboter: dieselbe Auswahl wie in der Sim (Rubber, Inspire, Custom).
 # Das Profil bestimmt Kollisionsmodell, TCP und Schwerkraft -> kein Rueckfall.
-REAL_HAND_KIND_CHOICES = [
-    ("inspire", "Inspire", "Finger steuerbar, Kraftsensoren (Modbus-Bridge)"),
-    ("custom", "Custom", "eigene starre Hände, z. B. Box-Haken (ohne Bridge)"),
-]
+REAL_HAND_KIND_CHOICES = HAND_KIND_CHOICES
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -299,8 +296,8 @@ def real_launch(vals: dict, *, rebuild: bool, base_env: dict | None = None) -> L
     env["G1_MODE"] = "real"
     env["G1_REAL_CONFIRM"] = "1"  # Sicherheits-Gate von start.sh im --yes-Modus
     env["ROBOT_INTERFACE"] = vals["iface"]
-    # Montierte Haende: inspire oder eigenes Profil. Eigenes Profil -> nie die
-    # Inspire-Bridge (keine Finger). start.sh bricht real ab, wenn das Profil
+    # Montierte Haende: rubber, inspire oder eigenes Profil. Nur Inspire hat
+    # Finger -> sonst nie die Inspire-Bridge. start.sh bricht real ab, wenn das Profil
     # fehlt/nicht erzeugbar ist (kein Rueckfall auf Inspire).
     hp = (vals.get("hand_profile") or "inspire").strip().lower()
     env["G1_HANDS"] = hp

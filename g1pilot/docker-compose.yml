@@ -192,13 +192,13 @@ services:
       - G1_PHONE=${G1_PHONE:-1}
       - G1_PHONE_BT_ADAPTER=${G1_PHONE_BT_ADAPTER:-auto}
       - G1_PHONE_WEB_URL=${G1_PHONE_WEB_URL:-}
-      # Montierte Haende (Hand-Profil): inspire (Default) | eigenes Profil aus
-      # unitree_robots/g1/hands/ (z. B. haken). Bestimmt URDF fuer IK, Armplaner-
+      # Montierte Haende (Hand-Profil): inspire (Default) | rubber | eigenes
+      # Profil aus unitree_robots/g1/hands/ (z. B. haken), wie in der Sim. Bestimmt URDF fuer IK, Armplaner-
       # Kugeln, Selbstkollisions-Gate, Schwerkraft-Feedforward und RViz. Real
       # KEIN Rueckfall: fehlt das Profil, bricht der Start ab (start.sh + Nodes).
       - G1_HANDS=${G1_HANDS:-inspire}
-      # Inspire-FTP-Haende (Modbus TCP im Roboter-LAN). Bei eigenem Profil
-      # setzt start.sh 0 (keine Bridge), bringup_real erzwingt das zusaetzlich.
+      # Inspire-FTP-Haende (Modbus TCP im Roboter-LAN). Bei Rubber/eigenem
+      # Profil setzt start.sh 0 (keine Bridge), bringup_real erzwingt das zusaetzlich.
       - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
       - G1_HAND_LEFT_HOST=${G1_HAND_LEFT_HOST:-192.168.123.210}
       - G1_HAND_RIGHT_HOST=${G1_HAND_RIGHT_HOST:-192.168.123.211}

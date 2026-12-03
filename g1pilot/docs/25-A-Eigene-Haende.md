@@ -30,15 +30,19 @@ Sind am echten G1 eigene Hände montiert, muss das Startmenü das wissen: Armpla
 (Kugelmodell), Selbstkollisions-Gate, IK-Greifpunkt, Schwerkraft-Ausgleich der
 Arme und die Hand in RViz rechnen alle mit dem gewählten Profil. Mit dem
 Inspire-Modell und montierten Haken stimmen Kollisionsmodell, TCP und Masse
-(Inspire 0,88 kg je Hand, Haken ca. 0,15 kg) nicht.
+(Inspire 0,88 kg je Hand, Rubber 0,17 kg, Haken ca. 0,15 kg) nicht.
 
-- **Start-GUI:** Echter Roboter → **Montierte Hände** → *Inspire* oder *Custom*
-  (Rubber gibt es real nicht). Bei *Custom* dieselbe Liste wie in der Sim, mit
-  **Bearbeiten …** und **➕ Neue Hand anlegen …**. Der Schalter *Inspire-Hände
-  ansteuern* ist dann aus (starre Hand, keine Finger, keine Modbus-Bridge).
-- **Startmenü im Terminal:** *R2) Welche Hände sind am G1 montiert?*, bei Custom
-  *R2a)* Profil und *R2b)* Bearbeitungstool. *R3)* (Inspire-Bridge) kommt nur
-  bei Inspire.
+Die Auswahl ist in Sim und real **identisch**: *Rubber*, *Inspire* oder *Custom*.
+Jede Art hat ihr eigenes URDF (Rubber: `g1_29dof_rubber.urdf`, seit 2026-12-03;
+vorher rechnete Rubber mit dem Inspire-URDF).
+
+- **Start-GUI:** Echter Roboter → **Montierte Hände** → *Rubber*, *Inspire* oder
+  *Custom*. Bei *Custom* dieselbe Liste wie in der Sim, mit **Bearbeiten …** und
+  **➕ Neue Hand anlegen …**. Bei Rubber und Custom ist der Schalter
+  *Inspire-Hände ansteuern* aus (starre Hand, keine Finger, keine Modbus-Bridge).
+- **Startmenü im Terminal:** *R2) Welche Hände sind am G1 montiert?* (Rubber /
+  Inspire / Custom), bei Custom *R2a)* Profil und *R2b)* Bearbeitungstool. *R3)*
+  (Inspire-Bridge) kommt nur bei Inspire.
 - **Direkt:** `G1_MODE=real G1_HANDS=haken ROBOT_INTERFACE=… G1_REAL_CONFIRM=1 ./start.sh --yes`
 
 **Kein Rückfall:** Fehlt das Profil, ist der Name ungültig oder lässt sich das
@@ -53,11 +57,16 @@ Vor dem ersten Einsatz real:
 2. In der Sim mit demselben Profil prüfen, ob Montage und TCP stimmen
    (Bearbeitungstool).
 3. Real erst langsam joggen und in RViz kontrollieren, dass die gezeigte Hand
-   zur echten passt. In der Demo-GUI steht das Profil oben neben *G1 · REAL*;
-   **HÄNDE** ist ausgegraut.
+   zur echten passt. In der Demo-GUI steht das Profil oben neben *G1 · REAL*
+   (bei Rubber *Hand rubber*); **HÄNDE** ist ausgegraut.
 
-Beide Seiten haben immer dasselbe Profil (links gespiegelt); eine Inspire- und
-eine eigene Hand gemischt geht nicht.
+Beide Seiten haben immer dasselbe Profil (links gespiegelt); gemischte Hände
+(z. B. links Inspire, rechts Haken) gehen nicht.
+
+Das Rubber-URDF erzeugt `unitree_mujoco/unitree_robots/g1/tools/gen_rubber_urdf.py`
+aus dem MuJoCo-Modell (Masse = wrist_yaw-Body minus nacktes Glied, 0,17 kg je
+Hand). Das Startmenü prüft es bei jedem Start mit Rubber und erzeugt es bei
+Bedarf neu; real bricht es ab, wenn das nicht geht.
 
 ## Eine neue Hand anlegen
 
