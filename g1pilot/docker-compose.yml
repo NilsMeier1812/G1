@@ -98,6 +98,8 @@ services:
       # Lockstep: loco_sim taktet dann auf den rt/lowstate-Eingang (ein Kommando
       # pro State) statt auf die Wall-Clock. MUSS zum mujoco-sim-Wert passen.
       - SIM_LOCKSTEP=${SIM_LOCKSTEP:-1}
+      # NOT-HALT in der Sim wie real (Beine stehen weiter); 1 = alt: DAMP.
+      - G1_ESTOP_DAMP_LEGS=${G1_ESTOP_DAMP_LEGS:-0}
       # Start-Menue (start.sh): RViz mitstarten? bringup_sim.launch.py liest das.
       - USE_RVIZ=${USE_RVIZ:-false}
       # Inspire-Haende: bringup_sim.launch.py startet dann inspire_hand und setzt

@@ -299,7 +299,7 @@ entfernt):
 - **Simulation** (nur Sim): **Roboter zurücksetzen**, **Roboter schubsen**,
   **Szene zurücksetzen** untereinander.
 - **Szene zurücksetzen** (nur Sim): Objekte der Umgebung zurück an den Start.
-- **Roboter zurücksetzen** (nur Sim): Roboter nach NOT-HALT oder Sturz zurück
+- **Roboter zurücksetzen** (nur Sim): Roboter nach Voll-Notaus, NOT-HALT oder Sturz zurück
   an den Startpunkt und gehalten (HOLD); beim nächsten Modus-Klick steht er
   sanft auf.
 - **Roboter schubsen** (nur Sim): Störtest. Kurz

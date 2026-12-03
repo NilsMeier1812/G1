@@ -1296,7 +1296,8 @@ class DemoGUI(QWidget):
             QPushButton:pressed { background:#ff1744; }
         """)
         ui_icons.set_icon(self.btn_estop, "octagon-alert", "#ffffff", 30)
-        self.btn_estop.setToolTip("Alles weich schalten (Arme, Gehen). Danach neu starten.")
+        self.btn_estop.setToolTip("Arme weich, Gehen stoppt, der Roboter bleibt stehen. "
+                                  "Danach quittieren. Ganz weich (auch Beine): VOLL-NOTAUS.")
         sv.addWidget(self.btn_estop)
         # VOLL-NOTAUS: ganzer G1 in Damp (auch die Beine) -- derselbe Pfad wie
         # R1 + L1 + PS am Controller. Schutz gegen Antippen: FULL_ESTOP_HOLD_S
@@ -2449,7 +2450,12 @@ class DemoGUI(QWidget):
         self.manip_panel.jog.reset()
         for pub in (n.pub_start_balancing, n.pub_start_walking, n.pub_arms_enabled):
             n.publish_bool(pub, False)
+        # Nach einem NOT-HALT im Stehen quittiert das erste START in loco_sim nur
+        # (der Roboter bliebe stehen, wie real); das zweite setzt zurueck (HOLD).
+        # Gleicher Publisher, gleiche Reihenfolge.
         n.publish_bool(n.pub_start, True)
+        if self._estop_shown and not self._full_estop_shown:
+            n.publish_bool(n.pub_start, True)
         self._estop_unacked = False
         self._estop_shown = False
         self._full_estop_shown = False
@@ -2545,8 +2551,9 @@ class DemoGUI(QWidget):
         self.started = self.sim_mode
         self._update_start_button()
         self._refresh()
-        self._status("NOT-HALT aktiv — Roboter ist weich geschaltet. "
-                     "Zum Fortsetzen oben einen Modus wählen.", "#ef5350")
+        self._status("NOT-HALT aktiv — Arme weich, der Roboter bleibt stehen. "
+                     + ("Zum Fortsetzen oben einen Modus wählen." if self.sim_mode
+                        else "Rechts quittieren, dann einen Modus wählen."), "#ef5350")
 
     def _quit_clicked(self):
         """Erster Klick: scharf schalten (Rueckfrage im Knopf). Zweiter Klick
