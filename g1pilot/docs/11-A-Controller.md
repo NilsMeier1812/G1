@@ -307,7 +307,10 @@ Die Demo-GUI zeigt ihn dann auch an (Modus aus, real erscheint wieder
 sperrt ein NOT-HALT aus der GUI auch den Controller (LED rot).
 
 Danach ignoriert der Controller alles außer PS, bis quittiert ist: Sim in
-der Demo-GUI einen Modus wählen, Real »Start«. Das Quittieren liegt absichtlich nicht auf dem Controller: in der Sim
+der Demo-GUI einen Modus wählen, Real »Start«. Der NOT-HALT setzt auch den
+Modus am Controller zurück: nach dem Quittieren wählt das erste **L2**
+(GEHEN) bzw. **R2** (GREIFEN, Arme übernehmen) den Modus neu, die Demo-GUI
+folgt. Das Quittieren liegt absichtlich nicht auf dem Controller: in der Sim
 setzt START den Roboter auch zurück, real schaltet es den Roboter in Standby.
 
 ## Voll-Notaus (R1 + L1 + PS)

@@ -205,6 +205,12 @@ class ArmController(Node):
         # Marker-Steuerung: unter diesem Abstand [m] wird die Annaeherung an ein
         # Objekt verlangsamt (bis 25 %), damit die Hand sanft aufsetzt.
         self.declare_parameter("gate_slow_dist", 0.05)
+        # Selbstkollision: Steckt die KOMMANDIERTE Stellung schon in den Huellen
+        # (z. B. ENABLE nach NOT-HALT: schlaffe Haende liegen an der Huefte),
+        # duerfen die Arme sich bewegen, solange kein Paar mehr als so viel [m]
+        # tiefer steckt als das tiefste beim Hineingeraten und kein neues Paar
+        # dazukommt (frei schieben/heraus ja, hinein nein). 0 = nur heraus.
+        self.declare_parameter("gate_escape_slack", 0.005)
         # Reine Hand-Posen (nur left_hand/right_hand): so lange nach dem Senden
         # warten, bis "reached" gemeldet wird (Inspire schliesst voll in ~1.3 s).
         self.declare_parameter("hand_only_settle_s", 1.8)
@@ -585,6 +591,9 @@ class ArmController(Node):
                 "Selbstkollisions-Gate NICHT verfuegbar (s. IK-Log) -- "
                 "Arm-Kommandos werden ungeprueft gesendet!")
         self._gate_last_warn = 0.0
+        # Untergrenze [m] fuer das Herausfahren aus einer bestehenden
+        # Selbstkollision (_self_escaping); None = keine laeuft.
+        self._escape_floor = None
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -1764,7 +1773,8 @@ class ArmController(Node):
         bekommt so ein Sicherheitsnetz, falls sich die Umgebung bewegt hat).
 
         Selbstkollision (exakte Meshes, coal):
-          * frei -> ok; HART -> halten.
+          * frei -> ok; HART -> halten, ausser der Schritt fuehrt aus einer
+            schon bestehenden Durchdringung heraus (_self_escaping).
           * im Margenband: geplante Bahn ok (vom Planer geprueft), sonst nur,
             wenn der aktuelle Zustand auch schon im Band ist (Herausfahren).
         Umgebung (Kugelmodell, Abstaende): siehe _env_gate."""
@@ -1780,7 +1790,8 @@ class ArmController(Node):
                     self._gate_warn("Umgebung")
                     return q_prev
             full_new = self._full_config_with_arms(q_new)
-            if self._self_in_collision(full_new, hard=True):
+            if (self._self_in_collision(full_new, hard=True)
+                    and not self._self_escaping(q_prev, full_new)):
                 self._gate_warn("Koerper")
                 return q_prev
             if (self._self_in_collision(full_new) and not self._planned_motion_active
@@ -1791,6 +1802,35 @@ class ArmController(Node):
         except Exception as e:
             self.get_logger().warn(f"Kollisions-Gate-Fehler: {e} -- halte Pose.")
             return q_prev
+
+    def _self_escaping(self, q_prev: np.ndarray, full_new: np.ndarray) -> bool:
+        """Harte Selbstkollision im NEUEN Schritt: trotzdem erlaubt, wenn schon
+        der bisherige Zustand so drinsteckt (Arme wurden dort uebernommen) und
+        der Schritt nicht weiter hineinfuehrt: kein neues Paar, kein Paar
+        tiefer als die beim Hineingeraten tiefste Stelle minus
+        gate_escape_slack. Die Grenze bleibt fest, bis die Arme wieder frei
+        sind -- schrittweises Hineinkriechen ist damit ausgeschlossen.
+
+        Bug 2026-12-04 (Nothalt-Studie): Nach NOT-HALT haengen die Arme schlaff
+        und liegen an der Huefte (Sim: Hand an hip_roll, ~6 mm in den Huellen).
+        ENABLE uebernimmt diese Messung als Soll -> JEDER Jog-Schritt war "in
+        Kollision" und wurde gehalten: Arme per Controller/Marker unbeweglich,
+        geplante Fahrten (Posen, Lauf-Pose) standen bis zum Abbruch. Ein
+        striktes "kein Paar tiefer" reichte nicht: beim Wegschieben gleitet
+        die Hand an der Huefte, einzelne Paare schwanken um ~0,2 mm."""
+        prev = self.ik_solver.hard_collision_depths(self._full_config_with_arms(q_prev))
+        if not prev:
+            self._escape_floor = None
+            return False                 # bisher frei -> neu hinein: halten
+        if self._escape_floor is None:
+            slack = max(0.0, float(self.get_parameter("gate_escape_slack").value))
+            self._escape_floor = min(prev.values()) - slack
+            self.get_logger().warn(
+                f"Arme stecken in der Selbstkollisions-Huelle ({len(prev)} Paare, "
+                f"tiefste {-min(prev.values()) * 1000:.1f} mm, z. B. nach NOT-HALT an "
+                "der Huefte) -- Herausfahren erlaubt, tiefer hinein nicht.")
+        new = self.ik_solver.hard_collision_depths(full_new)
+        return all(k in prev and d >= self._escape_floor for k, d in new.items())
 
     def _gate_warn(self, what: str) -> None:
         now = time.time()
@@ -2313,6 +2353,7 @@ class ArmController(Node):
             self._arm_slack = False
             self._waist_engage("ENABLE")
             if not already_held:
+                self._escape_floor = None    # neue Stellung -> Grenze neu bestimmen
                 try:
                     cur = self.get_current_motor_q()
                     left = [cur[j] for j in LEFT_JOINT_INDICES_LIST]

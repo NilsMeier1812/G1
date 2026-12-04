@@ -54,6 +54,12 @@ Danach bleiben die Arme schlaff, bis man sie bewusst wieder übernimmt
 (GREIFEN, Controller **R2**). Stand der
 G1 vorher im Walk-Modus, bleibt er darin (kein Sprung nach FSM 4).
 
+Der Controller vergisst beim NOT-HALT seinen Modus (wie die Demo-GUI):
+nach dem Quittieren ist das erste **L2** (GEHEN) bzw. **R2** (GREIFEN) wieder
+ein voller Moduswechsel, die GUI folgt. Liegen die schlaffen Hände an der
+Hüfte, lassen sie sich nach dem Übernehmen wieder bewegen, nur nicht weiter
+in den Körper hinein ([20-T-Arm-Manipulation.md](20-T-Arm-Manipulation.md#laufzeit-gate-_apply_collision_gate)).
+
 Nach dem **Voll-Notaus** quittiert »Start« nur; der G1 bleibt in Damp.
 Aufstehen: Startleiste **Preparation**, dann **Walk**.
 
