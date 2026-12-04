@@ -240,6 +240,7 @@ def SimulationLockstep(unitree):
         # Frischen State NACH den Schritten publizieren -> der Controller reagiert
         # immer auf den Post-Step-Zustand (strikte 1:1-Alternation).
         unitree.PublishLowState()
+        unitree.PublishHighState()   # Basis-Pose (sim_localization), s. Bridge
 
         # Echtzeit-Pacing: Rest des Zyklus bis zur Soll-Wandzeit abwarten, damit die
         # Sim NIE schneller als Echtzeit laeuft (deckelt, verlangsamt nie die Physik).
