@@ -97,17 +97,33 @@ Das Werkzeug `v8_nothalt.py` sendet Befehle und läuft deshalb nur gegen die
 Attrappe und in der Sim. Am Roboter misst man den Not-Halt aus einer
 V7-Aufzeichnung, die seit PR #70 auch den Not-Halt als Ereignis mitschreibt:
 
-1. `python3 tools/eval/v7_gelenkwinkel_aufzeichnen.py --ablauf "<Ablauf>"`
-2. Ablauf in der Bedienoberfläche starten und **während einer Bewegung**
-   NOT-HALT drücken (Knopf, Handy oder PS-Taste). G1 am Kran, zweite Person
-   mit Fernbedienung.
+1. `python3 tools/eval/v7_gelenkwinkel_aufzeichnen.py --posen "<Zielpose>" --nachlauf 5`
+   (statt `--posen` geht auch `--ablauf "<Ablauf>"`; `--nachlauf 5`, damit das
+   Absacken bis zur Ruhe in der Aufzeichnung ist)
+2. Die Pose bzw. den Ablauf in der Bedienoberfläche anfahren und **während der
+   Bewegung** NOT-HALT drücken (Knopf, Handy oder PS-Taste). Start- und
+   Zielpose weit auseinander wählen. G1 am Kran, zweite Person mit
+   Fernbedienung.
 3. Je Aufzeichnung ein Not-Halt, 3–5 Wiederholungen, dann
 
 ```bash
 python3 tools/eval/v8_real_auswerten.py data/eval/v7_gelenkwinkel/<ordner1> <ordner2> ...
 ```
 
-Ergebnis je Aufzeichnung: Zeit bis der Befehl auf `rt/arm_sdk` steht, Zeit
-bis die gemessenen Gelenke stehen, Nachlauf in rad und als Weg der Hand in mm
-(Vorwärtskinematik), Geschwindigkeit kurz vorher. Die Aufzeichnungen werden
-unverändert in den Ausgabeordner kopiert.
+Am echten G1 hält NOT-HALT die Arme **nicht fest**: `arm_controller` schaltet
+sie kraftlos und gedämpft (kp = 0, kd = `estop_arm_kd`), sie sacken unter dem
+Eigengewicht ab. Ergebnis je Aufzeichnung deshalb:
+
+| Spalte | Bedeutung |
+|---|---|
+| `t_antrieb_aus_ms` | Not-Halt-Nachricht → erster Befehl auf `rt/arm_sdk` mit kp = 0 an allen Armgelenken |
+| `t_zielbewegung_endet_ms` | Not-Halt → Hand kommt dem Ziel der laufenden Fahrt am nächsten (danach sackt sie ab) |
+| `nachlauf_ziel_mm` / `_rad` | so viel näher kam die Hand (bzw. die Gelenkstellung) dem Ziel nach dem Not-Halt |
+| `absacken_mm` | größter Weg der Hand nach dem Not-Halt |
+| `t_hand_ruhe_ms` | Not-Halt → Hand langsamer als 10 mm/s (über 0,1 s gemittelt) für 0,2 s |
+| `t_arm_steht_ms` | alle Gelenke \|dq\| < 0,02 rad/s für 0,2 s (oft leer, die Gelenke kriechen lange) |
+| `v_vorher_rad_s`, `in_bewegung` | Arm fuhr wirklich (sonst Lauf wiederholen, zählt nicht in die Statistik) |
+
+Ziel der Fahrt ist die letzte angefahrene Pose vor dem Not-Halt (Gelenkwerte
+aus `summary.json` der Aufzeichnung). Die Aufzeichnungen werden unverändert in
+den Ausgabeordner kopiert.
