@@ -294,31 +294,42 @@ def test_protokoll_writes_each_step(tmp_path, monkeypatch):
 
 # ── V8 real (Auswertung einer V7-Aufzeichnung mit Not-Halt) ─────────────
 def test_v8_real_auswerten_synthetisch(tmp_path):
+    import json
     import v8_real_auswerten as v8r
     names = [f"j{i}" for i in range(14)]
     run = ec.Run("test", "v7_gelenkwinkel", "Realbetrieb", {}, out_root=str(tmp_path))
     ist, soll = [], []
-    for i in range(400):                        # 500 Hz, 0,8 s
+    # Arm faehrt mit 1 rad/s Richtung Ziel 1,0 rad, Not-Halt bei 0,4 s;
+    # ab 0,46 s sackt er zurueck (bis 0,36 rad bei 0,56 s), dann Ruhe.
+    for i in range(600):                        # 500 Hz, 1,2 s
         t = i * 0.002
-        # Arm faehrt mit 1 rad/s, Not-Halt bei 0,4 s, Arm steht 60 ms spaeter
-        v = 1.0 if t < 0.46 else 0.0
-        q = min(t, 0.46)
+        if t < 0.46:
+            q, v = t, 1.0
+        elif t < 0.56:
+            q, v = 0.46 - (t - 0.46), -1.0
+        else:
+            q, v = 0.36, 0.0
         ist.append([t, 0, 0.0, 0.0, 0.0] + [q] * 14 + [v] * 14 + [0.0] * 14)
-    for i in range(200):                        # 250 Hz
+    for i in range(300):                        # 250 Hz
         t = i * 0.004
-        qs = min(t, 0.40)                       # Soll friert beim Not-Halt ein
-        soll.append([t, 1.0] + [qs] * 14 + [60.0] * 14)
+        kp = 60.0 if t < 0.45 else 0.0          # Antrieb aus 50 ms nach dem Not-Halt
+        soll.append([t, 1.0] + [min(t, 0.46)] * 14 + [kp] * 14)
     run.write_csv("ist.csv", ["t_s", "tick_ms", "waist_yaw", "waist_roll", "waist_pitch"]
                   + [f"q_{n}" for n in names] + [f"dq_{n}" for n in names] + [f"tau_{n}" for n in names], ist)
     run.write_csv("soll.csv", ["t_s", "gewicht"] + [f"q_{n}" for n in names] + [f"kp_{n}" for n in names], soll)
-    run.write_csv("ereignisse.csv", ["t_s", "quelle", "inhalt"], [[0.4, "nothalt", "1"]])
+    run.write_csv("ereignisse.csv", ["t_s", "quelle", "inhalt"],
+                  [[0.0, "goto", "Ziel"], [0.4, "nothalt", "1"]])
+    with open(os.path.join(run.dir, "summary.json"), "w") as f:
+        json.dump({"posen": {"Ziel": {"left_arm": [1.0] * 7, "right_arm": [1.0] * 7}}}, f)
     out = tmp_path / "aus"
     assert v8r.main([run.dir, "--no-fk", "--out", str(out)]) == 0
     d = os.path.join(out, "v8_real", os.listdir(out / "v8_real")[0])
     _m, _c, rows = ec.read_csv(os.path.join(d, "nothalt_real.csv"))
     r = rows[0]
-    assert float(r["t_befehl_steht_ms"]) <= 5.0
-    assert 55.0 <= float(r["t_arm_steht_ms"]) <= 65.0
-    assert math.isclose(float(r["nachlauf_max_rad"]), 0.06, abs_tol=0.003)
+    assert r["ziel_pose"] == "Ziel"
+    assert 48.0 <= float(r["t_antrieb_aus_ms"]) <= 52.0
+    assert 55.0 <= float(r["t_zielbewegung_endet_ms"]) <= 65.0
+    assert math.isclose(float(r["nachlauf_ziel_rad"]), 0.06 * math.sqrt(14), abs_tol=0.02)
+    assert 155.0 <= float(r["t_arm_steht_ms"]) <= 165.0
     assert r["in_bewegung"] == "1"
     assert os.path.isdir(os.path.join(d, "aufzeichnung_1"))

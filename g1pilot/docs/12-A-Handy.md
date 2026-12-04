@@ -118,6 +118,10 @@ Es ist immer nur **ein Handy gleichzeitig** verbunden. Ein zweites Handy bekommt
 Gehen und Arm-/Hand-Jog, Kategorien anlegen, „Real/Sim beenden“, Parameter, Kopplung neuer Geräte
 (nur am PC).
 
+## Messmodus
+
+`https://nilsmeier1812.github.io/G1/?mess` öffnet die Seite mit Zeitstempeln für die Not-Halt-Messung (V8 Handy, siehe [73-A](73-A-Nothalt-Messung.md#handy-weg-bluetooth-im-messmodus)). Die Bedienung ist sonst unverändert.
+
 ## Einstellungen
 
 | Variable | Default | Bedeutung |

@@ -100,6 +100,10 @@ class PhoneLink:
         log = lambda t: node.get_logger().info(t)   # noqa: E731
         self.gw = gateway or G.PhoneGateway(
             estop_for_view=_env_flag("G1_PHONE_VIEW_ESTOP", "1"), log=log)
+        if self.gw.timing is None:
+            from g1pilot.teleoperation.phone.timing_log import TimingLog
+            self.gw.timing = TimingLog()      # schreibt nur im Handy-Messmodus (?mess)
+        self._current = None
         name = os.environ.get("G1_PHONE_BT_NAME") or ("G1 SIM" if gui.sim_mode else "G1 REAL")
         # Erst hier laden: dbus_next beim Import der Demo-GUI liess in Tests alte GUI-Timer weiterlaufen.
         from g1pilot.teleoperation.phone.ble_server import BleServer
@@ -193,10 +197,13 @@ class PhoneLink:
     # ── Befehle ─────────────────────────────────────────────────────────
     def _execute(self, a):
         action, arg, who, cid = a["action"], a["arg"], a["name"], a["id"]
+        self._current = a
         try:
             ok, text = getattr(self, f"_do_{action}")(arg)
         except Exception as e:  # noqa: BLE001
             ok, text = False, f"Fehler: {e}"
+        finally:
+            self._current = None
         self.gw.result(cid, ok, text)
         self.gui.node.get_logger().info(f"Handy »{who}«: {action} {arg or ''} -> {text}")
         if action != "estop":       # NOT-HALT setzt seine eigene Statuszeile
@@ -207,7 +214,13 @@ class PhoneLink:
 
     def _do_estop(self, _arg):
         self._phone_motion = False
+        t_exec = time.monotonic() * 1000.0
         self.gui.emergency_stop()
+        a = self._current
+        if a is not None and a.get("t_rx") and self.gw.timing is not None:
+            self.gw.timing.row(art="estop", aktion="estop", id=a["id"], rx_wall_ms=a["t_rx"][0],
+                               rx_mono_ms=a["t_rx"][1], exec_mono_ms=t_exec,
+                               pub_mono_ms=time.monotonic() * 1000.0)
         return True, "NOT-HALT ausgelöst."
 
     def _do_cancel(self, _arg):

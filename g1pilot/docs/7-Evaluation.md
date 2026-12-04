@@ -18,7 +18,9 @@ lesend: sie senden dort keine Befehle an den Roboter.
 | **V9** Bedienaufwand | `protokoll.py v9` | frischer PC (nur Protokoll) | [77-A](77-A-Protokolle.md) |
 | **V11** Neue Aufgabe ohne Codeänderung | `protokoll.py v11 --git-basis <commit>` | Sim und realer G1 | [77-A](77-A-Protokolle.md) |
 | Erweiterbarkeit (Beispielprojekt) | `beispiele/arm_winken/` | Sim und realer G1 | [75-A](75-A-Erweiterungsbeispiel.md) |
+| **V8 Handy** Not-Halt über Bluetooth | Handy-Seite `?mess` + `v8_handy_auswerten.py` | realer G1 oder Sim | [73-A](73-A-Nothalt-Messung.md#handy-weg-bluetooth-im-messmodus) |
 | alle Daten sichern | `eval_paket.py` | Host oder Container | unten |
+| V4 + V8 (Attrappe) unbeaufsichtigt nacheinander | `bash tools/eval/mittag.sh` | Host (startet und beendet die Sim selbst) | Kopf des Skripts |
 
 ## Gemeinsam für alle Werkzeuge
 
