@@ -146,6 +146,9 @@ TOPICS = {
     "/g1pilot/marker_follow_ee": ("Bool", ["gui"], ["interactive_marker"], "ros"),
     "/g1pilot/hand_cmd_pose/{left,right}": ("PoseStamped", ["arm_controller"],
                                             ["ps4_arm_teleop", "gui"], "ros"),
+    "/g1pilot/box_lock": ("String (JSON)", ["ps4_arm_teleop", "gui"], ["arm_controller"], "ros"),
+    "/g1pilot/box_lock/status": ("String (JSON)", ["arm_controller"],
+                                 ["ps4_arm_teleop", "gui"], "ros"),
     "/g1pilot/arm_command": ("String (JSON)", ["arm_api", "ps4_arm_teleop", "gui"],
                              ["arm_controller"], "ros"),
     "/g1pilot/arm_command/cancel": ("Bool", ["arm_api"], ["arm_controller"], "ros"),
@@ -314,6 +317,7 @@ VIEWS = {
     "arme": ("Arme, Huefte und Haende", [
         "/g1pilot/hand_goal/{left,right}", "/g1pilot/hand_goal_status",
         "/g1pilot/marker_follow_ee", "/g1pilot/hand_cmd_pose/{left,right}",
+        "/g1pilot/box_lock", "/g1pilot/box_lock/status",
         "/g1pilot/arm_command", "/g1pilot/arm_command/cancel",
         "/g1pilot/arm_command/status", "/g1pilot/pose_store/save",
         "/g1pilot/pose_store/save/status", "/g1pilot/pose_store/goto",

@@ -32,6 +32,9 @@ KEIN Laufen: der Node publiziert nichts an loco_cmd_vel / joy_mux. Rueckmeldung:
 
 Belegung (Details: g1pilot/docs/11-A-Controller.md):
   Steuerkreuz  links/rechts/oben/unten = linke / rechte / beide / beide gespiegelt
+               oben in BEIDE nochmal = BOX: beide Haende starr gekoppelt (LED
+               pink), Sticks bewegen/drehen die Box, Drehpunkt Box-Mitte;
+               Kreis (oeffnen) gesperrt; oben nochmal = loesen (box_lock.py)
   Dreieck      Umschalten VERSCHIEBEN <-> DREHEN (kurze Vibration nur beim
                Wechsel zu VERSCHIEBEN -- so ohne GUI unterscheidbar)
   Linker Stick VERSCHIEBEN: vor/zurueck + links/rechts | DREHEN: kippen + schwenken
@@ -105,6 +108,7 @@ from g1pilot.teleoperation.hand_jog import (
     JOG_FRAME, JOG_TF, JOG_SPEEDS, JOG_SPEED_ORDER, JOG_CMD_TOPIC, CommandedPoses,
     HoldStreamer, JogReference, hold_pose, jog_reference_mode, lead_limits, jog_step,
 )
+from g1pilot.teleoperation.box_lock import BoxJog, BOX_LOCK_TOPIC, BOX_STATUS_TOPIC
 from g1pilot.utils.common import is_sim_mode
 from g1pilot.manipulation.pose_store import PoseStore
 from g1pilot.manipulation.waist_yaw import (
@@ -118,6 +122,9 @@ SELECTIONS = {
     "right":  ("right",),
     "both":   ("left", "right"),
     "mirror": ("left", "right"),
+    # BOX (Steuerkreuz ↑ in BEIDE): beide Haende starr an einer gedachten Box,
+    # gesteuert wird die Box (teleoperation/box_lock.py).
+    "box":    ("left", "right"),
 }
 DPAD_SELECTION = ((L.DPAD_LEFT, "left"), (L.DPAD_RIGHT, "right"),
                   (L.DPAD_UP, "both"), (L.DPAD_DOWN, "mirror"))
@@ -134,7 +141,7 @@ def quick_arrows(combo):
 
 
 SELECTION_LABEL = {"left": "LINKS", "right": "RECHTS", "both": "BEIDE",
-                   "mirror": "BEIDE gespiegelt"}
+                   "mirror": "BEIDE gespiegelt", "box": "BOX"}
 MODE_LABEL = {"move": "Verschieben", "turn": "Drehen"}
 # Haltezeit VOLL-NOTAUS -- EINE Quelle fuer Controller (R1 + L1 + PS) und
 # Demo-GUI-Knopf (Nils 2026-12-03: ueberall 1,5 s). Param full_estop_hold_s.
@@ -146,6 +153,7 @@ COLORS = {
     "right":  (0, 200, 60),     # gruen
     "both":   (170, 0, 255),    # violett
     "mirror": (0, 200, 200),    # tuerkis
+    "box":    (255, 40, 160),   # pink: BOX (beide Haende gekoppelt)
     "estop":  (255, 0, 0),      # rot
     # blau wie die Kachel GEHEN der Demo-GUI (MODE_COLOR): Modus GEHEN, Arme
     # am Controller gesperrt. (Bis 2026-10 orange -- das ist dort GREIFEN.)
@@ -200,7 +208,9 @@ class ArmTeleopLogic:
       ("seq_next",)                                          -- Ablauf weiter (L3)
       ("qs_first", dir), ("qs_combo", combo), ("qs_reset", grund),
       ("quickslot", combo)                -- Pose-Schnellwahl (R2 + Steuerkreuz 2x)
-    twist(axes) -> {side: (lin, ang)} fuer die gerade aktiven Seiten (oder {}).
+    twist(axes) -> {side: (lin, ang)} fuer die gerade aktiven Seiten (oder {});
+      im BOX-Modus {"box": (lin, ang)} (ang um die Box-Achsen).
+      ("box", True|False)  BOX einrasten/loesen, ("box_open_blocked",)
     """
 
     def __init__(self, deadzone=0.12, expo=0.4, speed="Normal", home_hold_s=1.0,
@@ -335,12 +345,32 @@ class ArmTeleopLogic:
 
     def set_selection(self, sel):
         """Hand-Auswahl von aussen (GUI). -> Befehle wie update() (Halten der
-        abgewaehlten Seiten, "changed") oder []."""
+        abgewaehlten Seiten, ("box", bool), "changed") oder []."""
         if sel not in SELECTIONS or sel == self.selection:
             return []
+        return self._select(sel)
+
+    def _select(self, sel):
+        """Auswahl wechseln -> Befehle: abgewaehlte Seiten halten, BOX ein/aus
+        (("box", True|False): der Node rastet ein/loest), "changed"."""
+        out = []
+        if self.selection == "box":
+            out.append(("box", False))       # loesen: haelt beide Haende
         dropped = tuple(s for s in self.sides if s not in SELECTIONS[sel])
+        if dropped:
+            out.append(("hold", dropped))
         self.selection = sel
-        return ([("hold", dropped)] if dropped else []) + [("changed",)]
+        if sel == "box":
+            out.append(("box", True))
+        out.append(("changed",))
+        return out
+
+    def box_failed(self):
+        """Einrasten ging nicht (Node): zurueck zu BEIDE, ohne ("box", False)."""
+        if self.selection == "box":
+            self.selection = "both"
+            return True
+        return False
 
     def set_speed(self, name):
         """Tempo von aussen (GUI), auf max_speed begrenzt. -> geaendert?"""
@@ -693,7 +723,10 @@ class ArmTeleopLogic:
                 if self.quick_clear():
                     out.append(("qs_reset", "cross"))
             if rise[L.CIRCLE]:
-                out.extend(("hand", s, "open") for s in self.sides)
+                if self.selection == "box":
+                    out.append(("box_open_blocked",))
+                else:
+                    out.extend(("hand", s, "open") for s in self.sides)
             if rise[L.SQUARE]:
                 out.extend(("hand", s, "close") for s in self.sides)
             out += self._update_quick(b, rise, now)
@@ -706,14 +739,15 @@ class ArmTeleopLogic:
             if rise[L.CROSS] or (rise[L.PS] and not self.ps_estop):
                 out += [("hold", ("left", "right")), ("cancel",)]
             return out
-        # Auswahl der Hand / Haende (Steuerkreuz; mit L2 = Geh-Tempo)
+        # Auswahl der Hand / Haende (Steuerkreuz; mit L2 = Geh-Tempo).
+        # ↑ in BEIDE = BOX einrasten, ↑ in BOX = zurueck zu BEIDE (loesen).
         for btn, sel in (() if self.walking else DPAD_SELECTION):
-            if rise[btn] and sel != self.selection:
-                dropped = tuple(s for s in self.sides if s not in SELECTIONS[sel])
-                if dropped:
-                    out.append(("hold", dropped))
-                self.selection = sel
-                out.append(("changed",))
+            if not rise[btn]:
+                continue
+            if btn == L.DPAD_UP and self.selection in ("both", "box"):
+                sel = "box" if self.selection == "both" else "both"
+            if sel != self.selection:
+                out += self._select(sel)
 
         if rise[L.TRIANGLE]:
             self.mode = "turn" if self.mode == "move" else "move"
@@ -734,7 +768,11 @@ class ArmTeleopLogic:
             out.append(("changed",))
 
         if rise[L.CIRCLE]:
-            out.extend(("hand", s, "open") for s in self.sides)
+            if self.selection == "box":
+                # BOX: Oeffnen liesse die Kiste fallen -- erst Box loesen (↑).
+                out.append(("box_open_blocked",))
+            else:
+                out.extend(("hand", s, "open") for s in self.sides)
         if rise[L.SQUARE]:
             out.extend(("hand", s, "close") for s in self.sides)
 
@@ -800,6 +838,10 @@ class ArmTeleopLogic:
             ang = (-s(L.RX) * w, -s(L.LY) * w, s(L.LX) * w)
         if max(abs(c) for c in lin + ang) < 1e-6:
             return {}
+        if self.selection == "box":
+            # BOX: EINE Sollbewegung fuer die Box (Drehung um die Box-Achsen,
+            # Drehpunkt Box-Mitte) -- der Node rechnet beide Handziele.
+            return {"box": (lin, ang)}
         out = {}
         for side in self.sides:
             if self.selection == "mirror" and side == "left":
@@ -903,6 +945,11 @@ def main(args=None):
             self.last_hand = {}          # side -> (pos, quat) letzter Bezug (Hand)
             self.jog_ref = JogReference(gp("jog_reference"))
             self.holds = HoldStreamer()  # Halte-Ziele nach dem Loslassen
+            # BOX-Modus (Steuerkreuz ↑ in BEIDE): Box-Rahmen + Versaetze, Stand
+            # des arm_controllers ("locked"/"unlocked"/None = unbekannt).
+            self.box = BoxJog()
+            self._box_ctrl = None
+            self._box_hb_t = 0.0
             self.t_tick = time.monotonic()
             self._tf_warned = False
             self._home_off_at = None
@@ -936,6 +983,7 @@ def main(args=None):
             self.pub_waist_center = self.create_publisher(Bool, WAIST_CENTER_TOPIC, 10)
             self.create_subscription(String, WAIST_STATE_TOPIC, self._on_waist_state, 10)
             self.pub_arm_cmd = self.create_publisher(String, "/g1pilot/arm_command", 10)
+            self.pub_box_lock = self.create_publisher(String, BOX_LOCK_TOPIC, 10)
             self.pub_pose_goto = self.create_publisher(String, "/g1pilot/pose_store/goto", 10)
             self.pub_feedback = self.create_publisher(String, "/g1pilot/ps4/feedback", 10)
             latched = QoSProfile(depth=1)
@@ -971,6 +1019,8 @@ def main(args=None):
                                      self._on_cmd_status, 10)
             # Arme uebernommen? (arm_controller, latched) -> R2 im GREIFEN.
             self.create_subscription(Bool, "/g1pilot/arms/state", self._on_arms_state, latched)
+            # BOX: Rueckmeldung des arm_controllers (eingerastet/Grenze/geloest).
+            self.create_subscription(String, BOX_STATUS_TOPIC, self._on_box_status, latched)
             # Ablauf (Demo-GUI): L3 = Weiter; vibrieren, sobald er wartet.
             self.pub_seq_next = self.create_publisher(Bool, sr.NEXT_TOPIC, 10)
             self.seq_waiting = False
@@ -1023,6 +1073,9 @@ def main(args=None):
                 for cmd in lg.set_selection(ch["arm_side"]):
                     if cmd[0] == "hold":
                         self._hold(cmd[1])
+                    elif cmd[0] == "box":
+                        self._box_set(cmd[1], quiet=True)
+                        quiet_change = True
                     else:
                         quiet_change = True
             if "arm_speed" in ch and lg.set_speed(ch["arm_speed"]):
@@ -1274,6 +1327,12 @@ def main(args=None):
                 self.get_logger().info("R2: Arme uebernommen"
                                        + (" (Greifen-Modus)." if self.options_balancing else "."))
                 self._send_feedback(rumble_ms=150)
+            elif kind == "box":
+                self._box_set(cmd[1])
+            elif kind == "box_open_blocked":
+                self.get_logger().warn("BOX: Hand oeffnen gesperrt (Kiste fiele) -- erst "
+                                       "Box loesen (Steuerkreuz ↑).")
+                self._send_feedback(rumble_ms=300, strong=0.8, weak=0.0)
             elif kind == "locked_tap":
                 # Gesperrt: kurze, leichte Vibration als Rueckmeldung.
                 self._send_feedback(rumble_ms=80, strong=0.0, weak=0.3)
@@ -1535,6 +1594,8 @@ def main(args=None):
             wiederholt (HoldStreamer), sonst faehrt der arm_controller wegen
             seiner Ziel-Glaettung noch einen Grossteil des Vorlaufs ab."""
             now = time.monotonic()
+            if self.box.moving and sides:
+                self._box_publish_holds(self.box.hold(*self._box_cmd()), now)
             for side in sides:
                 target = self.targets.pop(side, None)
                 lin, ang = self.last_twist.pop(side, ((0.0,) * 3, (0.0,) * 3))
@@ -1557,11 +1618,155 @@ def main(args=None):
                     self.holds.hold(side, pose, now)
                     self._publish_goal(side, *pose)
 
+        # ── BOX-Modus ──────────────────────────────────────────────────
+        def _box_cmd(self):
+            """-> (kommandierte Pose links, rechts) oder None je Seite."""
+            now = time.monotonic()
+            return self.cmd_poses.get("left", now), self.cmd_poses.get("right", now)
+
+        def _box_publish_holds(self, goals, now):
+            for side, pose in goals.items():
+                self.targets.pop(side, None)
+                self.holds.hold(side, pose, now)
+                self._publish_goal(side, *pose)
+
+        def _box_send_lock(self, active):
+            self._box_hb_t = time.monotonic()
+            self.pub_box_lock.publish(String(data=json.dumps(
+                {"active": bool(active), "source": "controller"})))
+
+        def _box_set(self, on, quiet=False):
+            """BOX einrasten (auf den KOMMANDIERTEN Haenden) bzw. loesen."""
+            now = time.monotonic()
+            if not on:
+                if self.box.moving:
+                    self._box_publish_holds(self.box.hold(*self._box_cmd()), now)
+                was = self.box.engaged
+                self.box.release()
+                if was:
+                    self._box_send_lock(False)
+                    self.get_logger().info("BOX geloest -- Haende halten, Kreis oeffnet wieder.")
+                return
+            # laufende Einzel-Jogs sauber beenden, dann einrasten
+            self._hold(tuple(self.targets))
+            why = self.box.engage(*self._box_cmd())
+            if why:
+                self.logic.box_failed()
+                if self.shared.set("arm_side", self.logic.selection):
+                    self.pub_shared.publish(String(data=self.shared.to_json()))
+                self.get_logger().warn(f"BOX nicht eingerastet: {why}.")
+                self._send_feedback(rumble_ms=600, strong=1.0, weak=0.0)
+                return
+            self._box_ctrl = None
+            self._box_send_lock(True)
+            self.get_logger().info(
+                "BOX eingerastet: beide Haende gekoppelt, Sticks bewegen/drehen die Box "
+                "(Drehpunkt Mitte). Steuerkreuz ↑ = loesen.")
+            if not quiet:
+                self._send_feedback(rumble_ms=250, strong=0.5, weak=0.5)
+
+        def _on_box_status(self, msg):
+            try:
+                st = json.loads(msg.data)
+            except ValueError:
+                return
+            if float(st.get("t", 0.0)) < self.t_start_wall:
+                return     # alter latched Stand von vor dem Node-Start
+            state = st.get("state")
+            if state == "locked":
+                self._box_ctrl = "locked"
+                if (self.box.engaged and not self.box.moving
+                        and st.get("reason") != "schon eingerastet"):
+                    # arm_controller hat (neu) eingerastet -- nach ENABLE/GEHEN
+                    # evtl. auf einer anderen Lage: Versaetze vom selben Soll.
+                    self.box.rebase(*self._box_cmd())
+            elif state == "unlocked":
+                was = self._box_ctrl
+                self._box_ctrl = "unlocked"
+                if was == "locked" and self.box.engaged:
+                    self.get_logger().warn(f"BOX vom arm_controller geloest "
+                                           f"({st.get('reason', '')}).")
+            elif state == "rejected" and self.logic.selection == "box":
+                self.box.release()
+                self.logic.box_failed()
+                if self.shared.set("arm_side", self.logic.selection):
+                    self.pub_shared.publish(String(data=self.shared.to_json()))
+                self.get_logger().warn(f"BOX abgelehnt: {st.get('reason', '')}.")
+                self._changed(rumble_ms=0)
+                self._send_feedback(rumble_ms=600, strong=1.0, weak=0.0)
+            elif state == "limit" and self.box.engaged:
+                self._box_limit(st.get("side"), st.get("reason", ""), st)
+
+        def _box_limit(self, side, reason, st=None):
+            now = time.monotonic()
+            self._box_publish_holds(self.box.limit(*self._box_cmd(), side=side,
+                                                   reason=reason), now)
+            extra = ""
+            if st and "err_mm" in st:
+                extra = f" ({st['err_mm']:.1f} mm / {st.get('err_deg', 0.0):.1f} Grad)"
+            name = {"left": "linke Hand", "right": "rechte Hand"}.get(side, side or "Box")
+            self.get_logger().warn(f"BOX-Grenze: {name}{extra} -- beide halten. "
+                                   "Sticks loslassen, dann andere Richtung.")
+            self._send_feedback(rumble_ms=350, strong=1.0, weak=0.3)
+
+        def _box_tick(self, now, dt, twist):
+            """BOX-Modus je Takt: Box joggen, beim Loslassen halten, Grenze
+            (eigene Verzerrungs-Pruefung als Netz), Einrasten im arm_controller
+            nachfordern (z. B. nach NOT-HALT + ENABLE)."""
+            if self.box.engaged and self._box_ctrl != "locked" and now - self._box_hb_t > 1.0 \
+                    and self.logic.arms_enabled is not False and not self.logic.estop \
+                    and not self.logic.arms_locked:
+                self._box_send_lock(True)
+            if not self.box.engaged:
+                self._stream_holds(now)
+                return
+            if twist is None:
+                if self.box.unblock_if_idle(False):
+                    self.get_logger().info("BOX: Grenze quittiert (Sticks los).")
+                if self.box.moving:
+                    self._hold(("left", "right"))
+                self._stream_holds(now)
+                return
+            cmd_l, cmd_r = self._box_cmd()
+            if cmd_l is None or cmd_r is None:
+                if not self._tf_warned:
+                    self._tf_warned = True
+                    self.get_logger().warn("BOX: kommandierte Handpose fehlt "
+                                           "(arm_controller?) -- Box steht.")
+                self._stream_holds(now)
+                return
+            self._tf_warned = False
+            if self.box.blocked:
+                self._stream_holds(now)
+                return
+            if self.box.moving and self.box.distorted(cmd_l, cmd_r):
+                self._box_limit(None, "Verzerrung (Controller)")
+                self._stream_holds(now)
+                return
+            lin, ang = twist
+            yaw = self._torso_yaw()
+            if yaw:
+                # Verschieben im Oberkoerper-Bezug; Drehen ist um die Box-Achsen
+                # (die drehen mit der Huefte ohnehin mit).
+                lin, _ = rotate_twist_yaw(lin, (0.0, 0.0, 0.0), yaw)
+            v, w = JOG_SPEEDS[self.logic.speed]
+            lead_m, lead_rad = lead_limits(v, w)
+            goals = self.box.step(cmd_l, cmd_r, lin, ang, dt, lead_m, lead_rad)
+            for side, pose in goals.items():
+                self.holds.cancel(side)
+                self._publish_goal(side, *pose)
+            self._stream_holds(now)
+
         def _settle_jog(self, publish):
             """Laufenden Jog ohne Halte-Strom beenden: publish=True schickt je
             Seite EIN Halte-Ziel (vor einer neuen geplanten Fahrt), False gar
             nichts (Fahrt laeuft schon)."""
             sides = tuple(self.targets)
+            if self.box.moving:
+                goals = self.box.hold(*self._box_cmd())
+                if publish:
+                    for side, pose in goals.items():
+                        self._publish_goal(side, *pose)
             if publish:
                 self._hold(sides)
             for side in sides:
@@ -1602,7 +1807,7 @@ def main(args=None):
                     self.connected = False
                     self.get_logger().warn("PS4-Controller: keine Daten mehr -> Hand haelt an.")
                     self._publish_status()
-                self._hold(tuple(self.targets))
+                self._hold(tuple(self.targets) or (("left", "right") if self.box.moving else ()))
                 self._stream_holds(now)
                 if self._waist_sending:
                     self._waist_sending = False
@@ -1617,6 +1822,9 @@ def main(args=None):
                 self._waist_sending = False
                 self._send_waist_rate(0.0)
             tw = self.logic.twist(self.axes) if self.connected else {}
+            if self.logic.selection == "box":
+                self._box_tick(now, dt, tw.get("box"))
+                return
             yaw = self._torso_yaw()
             if yaw:
                 tw = {side: rotate_twist_yaw(lin, ang, yaw) for side, (lin, ang) in tw.items()}

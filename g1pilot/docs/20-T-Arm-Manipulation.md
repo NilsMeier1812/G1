@@ -270,6 +270,39 @@ den Latch (`estop_active`); die Arme bleiben schlaff, bis
 Dateiformat (Version 3 mit Abläufen und relativen Bewegungen),
 Speicherpfade und Migration: [23-T-Posen-und-Ablaeufe.md](23-T-Posen-und-Ablaeufe.md).
 
+### BOX-Modus (gekoppelte IK-Annahme)
+
+Seit 2026-12-03 (Bedienung: [11-A-Controller.md](11-A-Controller.md#box-modus-steuerkreuz--zweimal)).
+`/g1pilot/box_lock` `{"active": true}` rastet ein, wenn die Arme übernommen
+sind (sonst `rejected`): `_box_rel0` = Lage der rechten Hand im Rahmen der
+linken aus dem **Soll** (`_last_q_target`, FK auf den IK-Frames).
+
+- **IK-Annahme (`_box_check_ik`):** jedes IK-Ergebnis wird per FK geprüft.
+  Weicht die Hand-Hand-Lage mehr als `box_pos_tol_m` (5 mm) /
+  `box_ang_tol_deg` (2°) von `_box_rel0` ab **und** wird sie dabei
+  schlechter als das beste bisher angenommene Ergebnis (+0,2 mm / +0,1°
+  Rauschmarge, kriecht nicht), übernehmen **beide** Arme das letzte
+  angenommene Ergebnis → beide halten synchron, Status `limit` (einmal je
+  Ereignis, mit der Hand, deren Ziel am weitesten weg ist). Wer schon
+  darüber steht (nach einer geplanten Fahrt), darf zurück. Offline
+  gemessen verzerren die IK-Ziele bei Jog-Tempo < 1 mm — keine
+  Fehlalarme.
+- **Nullraum:** im Box-Modus `box_null_space_gain` (0,03) statt
+  `ik_null_space_gain` (0,15); der Zug zur Grundhaltung kostete sonst
+  Bereich (Rollen ±20° statt ±42°) und ließ 3–8 mm Rest nahe der
+  Reichweite. Beim Lösen zurück.
+- **Geplante Fahrten (`_box_check_plan`):** vor dem Abfahren wird die Bahn
+  an 60 Stützstellen geprüft; mehr als `box_plan_pos_tol_m` (15 mm) /
+  `box_plan_ang_tol_deg` (5°) → `rejected` mit Grund „Box eingerastet …“.
+  Gilt für Posen, Grundstellung, Spiegeln und Abläufe; Rückgabe an den
+  Onboard-Regler und WALK-Übergang sind ausgenommen (dort ist die Box
+  schon gelöst).
+- **Lösen:** `{"active": false}`, NOT-HALT, Arme abgeben (vor der
+  Rückfahrt). ENABLE mit Soll aus der Messung (nach NOT-HALT) rastet neu
+  ein (Status `locked`, Grund `ENABLE`).
+- Die Box ist (noch) **kein Kollisionskörper** im Planer/Laufzeit-Gate:
+  Kollisionen der Kiste mit dem Oberkörper verhindert nur die Bedienung.
+
 ## `G1IKSolver` (`utils/ik_solver.py`)
 
 Pinocchio-basierter, gedämpfter Pseudo-Inverse-Löser mit:

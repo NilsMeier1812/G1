@@ -89,6 +89,7 @@ from g1pilot.teleoperation.hand_jog import (
     JOG_FRAME, JOG_TF, JOG_SPEEDS, JOG_CMD_TOPIC, CommandedPoses, HoldStreamer, hold_pose,
     JogReference, jog_reference_mode, lead_limits, jog_step,
 )
+from g1pilot.teleoperation.box_lock import BoxJog, BOX_LOCK_TOPIC, BOX_STATUS_TOPIC
 
 # Modi und Farbcode (Modus-Umschalter, Linie unter der Kopfleiste, Karten).
 WALK, MANIP = UI.WALK, UI.MANIP
@@ -132,10 +133,13 @@ NAV_DONE_COLOR = "#66bb6a"
 # (teleoperation/hand_jog.py).
 # »Gespiegelt« wie Steuerkreuz ▼ am Controller: beide Haende, die linke
 # spiegelbildlich zur rechten (ps4_arm_teleop.mirror_twist).
+# »Box« wie Steuerkreuz ▲ in BEIDE: beide Haende starr gekoppelt, bewegt/
+# gedreht wird eine gedachte Box zwischen ihnen (teleoperation/box_lock.py).
 JOG_SIDES = {"Links": ("left",), "Rechts": ("right",), "Beide": ("left", "right"),
-             "Gespiegelt": ("left", "right")}
+             "Gespiegelt": ("left", "right"), "Box": ("left", "right")}
 # GUI-Name <-> Auswahl im gemeinsamen Zustand (= ps4_arm_teleop.SELECTIONS)
-JOG_SIDE_KEY = {"Links": "left", "Rechts": "right", "Beide": "both", "Gespiegelt": "mirror"}
+JOG_SIDE_KEY = {"Links": "left", "Rechts": "right", "Beide": "both", "Gespiegelt": "mirror",
+                "Box": "box"}
 JOG_SIDE_NAME = {v: k for k, v in JOG_SIDE_KEY.items()}
 
 # »Sim beenden«: Trigger-Datei im bind-gemounteten Repo (docker-compose:
@@ -272,6 +276,11 @@ class DemoNode(GuiNode):
         # Gemeinsamer Bedienzustand mit dem Controller (shared_state.py).
         # on_shared(Aenderungen) wird fuer Wechsel von aussen gerufen.
         self.t_start_wall = time.time()
+        # BOX-Modus: Einrasten/Loesen im arm_controller + dessen Rueckmeldung
+        # (on_box_status(dict), nur Meldungen nach dem GUI-Start).
+        self.pub_box_lock = self.create_publisher(String, BOX_LOCK_TOPIC, 10)
+        self.on_box_status = None
+        self.create_subscription(String, BOX_STATUS_TOPIC, self._on_box_status, qos_latched)
         self.shared = shared_state.SharedState("demo_gui")
         self.on_shared = None
         self.pub_shared = self.create_publisher(String, shared_state.TOPIC, qos_latched)
@@ -389,6 +398,26 @@ class DemoNode(GuiNode):
         msg.pose.orientation.w = math.cos(yaw / 2.0)
         self.pub_goal.publish(msg)
 
+    def _on_box_status(self, msg: String):
+        try:
+            st = json.loads(msg.data)
+        except ValueError:
+            return
+        if float(st.get("t", 0.0)) >= self.t_start_wall and self.on_box_status:
+            self.on_box_status(st)
+
+    def send_box_lock(self, active):
+        self.pub_box_lock.publish(String(data=json.dumps(
+            {"active": bool(active), "source": "demo_gui"})))
+
+    def box_cmd(self):
+        """-> (kommandierte Pose links, rechts) oder None je Seite (BOX rastet
+        nur auf dem Soll ein, siehe box_lock.py)."""
+        now = time.monotonic()
+        if not self.jog_from_command:
+            return None, None
+        return self.cmd_poses.get("left", now), self.cmd_poses.get("right", now)
+
     def share(self, field, value, stamp=None):
         """Eigene Einstellung in den gemeinsamen Zustand (Controller zieht nach)."""
         if self.shared.set(field, value, stamp):
@@ -467,20 +496,22 @@ class ArmJogPanel(QWidget):
         outer.setSpacing(12)
         # on_change(feld, wert): Auswahl in der GUI geaendert -> gemeinsamer Zustand
         self.on_change = None
-        opts = QHBoxLayout()
-        opts.setSpacing(16)
+        # Arm (5 Knoepfe inkl. Box) und Tempo untereinander -- nebeneinander
+        # wurde die Karte so breit, dass Tempo/Drehen abgeschnitten waren.
+        opts = QVBoxLayout()
+        opts.setSpacing(8)
         col = QVBoxLayout()
         col.setSpacing(4)
         col.addWidget(UI.caption("Arm"))
         w, self.side_btns = UI.segmented(list(JOG_SIDES), self.set_side, font=14, height=40)
         col.addWidget(w)
-        opts.addLayout(col, 4)
+        opts.addLayout(col)
         col = QVBoxLayout()
         col.setSpacing(4)
         col.addWidget(UI.caption("Tempo"))
         w, self.speed_btns = UI.segmented(list(JOG_SPEEDS), self.set_speed, font=14, height=40)
         col.addWidget(w)
-        opts.addLayout(col, 3)
+        opts.addLayout(col)
         outer.addLayout(opts)
 
         outer.addStretch(1)
@@ -1087,6 +1118,9 @@ class DemoGUI(QWidget):
         self._jog_targets = {}      # side -> [pos, rot]: laufendes Hand-Ziel
         self._jog_twist = {}        # side -> letzte Sollbewegung (lin, ang)
         self._jog_holds = HoldStreamer()   # Halte-Ziele nach dem Loslassen
+        self._box = BoxJog()        # BOX-Modus (Auswahl »Box«)
+        self._box_ctrl = None       # Stand im arm_controller: locked/unlocked/None
+        self._box_hb_t = 0.0
         self._jog_t = time.monotonic()
         self._waist_sending = False   # Hueft-Rate-Strom laeuft (0 beim Loslassen senden)
 
@@ -1096,6 +1130,7 @@ class DemoGUI(QWidget):
         node.on_emergency_stop = self._external_estop
         node.on_full_emergency_stop = self._enter_full_estop
         node.on_shared = self._on_shared
+        node.on_box_status = self._on_box_status
         node.on_seq_next = self.sequence_next
         node.on_pose_cancel = self._on_pose_cancel
         node.on_save_status = self._on_save_status
@@ -2260,6 +2295,10 @@ class DemoGUI(QWidget):
                 self._jog_holds.cancel(side)
         for side, pose in self._jog_holds.due(now).items():
             self.node.publish_hand_goal(side, *pose)
+        self._box_sync()
+        if jog.side == "Box":
+            self._box_jog(now, dt, lin, ang, active)
+            return
         if not active:
             if self._jog_targets:
                 self._jog_stop()
@@ -2287,6 +2326,103 @@ class DemoGUI(QWidget):
         if missing:
             self._status("Hand bewegen: Handposition unbekannt (TF fehlt) — "
                          "läuft der Roboter-Zustand?", "#ffb300")
+
+    # ── BOX-Modus (Auswahl »Box«) ─────────────────────────────────────
+    BOX_COLOR = "#ff28a0"
+
+    def _box_publish(self, goals, now, hold=True):
+        for side, pose in goals.items():
+            if hold:
+                self._jog_holds.hold(side, pose, now)
+            self.node.publish_hand_goal(side, *pose)
+
+    def _box_sync(self):
+        """Auswahl »Box« <-> eingerastet: einrasten (auf den kommandierten
+        Haenden) bzw. loesen, egal ob GUI oder Controller umgeschaltet hat."""
+        jog = self.manip_panel.jog
+        now = time.monotonic()
+        if (jog.side == "Box" and self._box.engaged and self._box_ctrl != "locked"
+                and self.mode == MANIP and now - self._box_hb_t > 1.0):
+            # arm_controller hat geloest (NOT-HALT, GEHEN, Neustart): nachfordern
+            self._box_hb_t = now
+            self.node.send_box_lock(True)
+        if jog.side == "Box" and not self._box.engaged:
+            if self._jog_targets:
+                self._jog_stop()
+            why = self._box.engage(*self.node.box_cmd())
+            if why:
+                jog.set_side("Beide")
+                self._status(f"Box nicht eingerastet: {why}.", "#ffb300")
+                return
+            self._box_hb_t = now
+            self._box_ctrl = None
+            self.node.send_box_lock(True)
+            self._status("Box eingerastet: beide Hände gekoppelt – Joysticks bewegen/"
+                         "drehen die Box um ihre Mitte.", self.BOX_COLOR)
+        elif jog.side != "Box" and self._box.engaged:
+            if self._box.moving:
+                self._box_publish(self._box.hold(*self.node.box_cmd()), now)
+            self._box.release()
+            self.node.send_box_lock(False)
+            self._status("Box gelöst – Hände halten.", MODE_COLOR[MANIP])
+
+    def _box_jog(self, now, dt, lin, ang, active):
+        """Box joggen (Drehung um die Box-Achsen, Drehpunkt Mitte), beim
+        Loslassen beide Haende halten."""
+        box = self._box
+        if not box.engaged:
+            return
+        if not active:
+            box.unblock_if_idle(False)
+            if box.moving:
+                self._box_publish(box.hold(*self.node.box_cmd()), now)
+                if self.mode == MANIP:
+                    self._status("Box steht.", self.BOX_COLOR)
+            return
+        cmd_l, cmd_r = self.node.box_cmd()
+        if cmd_l is None or cmd_r is None:
+            self._status("Box: kommandierte Handpose fehlt (arm_controller?).", "#ffb300")
+            return
+        if box.blocked:
+            return
+        if box.moving and box.distorted(cmd_l, cmd_r):
+            self._box_limit(None, "Verzerrung")
+            return
+        if not box.moving and self.seq.moving:
+            self._cancel_sequence("Box bewegt")
+        lin_s, _ = rotate_twist_yaw(lin, (0.0, 0.0, 0.0), self.node.torso_yaw())
+        jog = self.manip_panel.jog
+        lead_m, lead_rad = lead_limits(jog.lin_speed, jog.ang_speed)
+        goals = box.step(cmd_l, cmd_r, lin_s, ang, dt, lead_m, lead_rad)
+        for side in goals:
+            self._jog_holds.cancel(side)
+        self._box_publish(goals, now, hold=False)
+        self._status("Box bewegen …", self.BOX_COLOR)
+
+    def _box_limit(self, side, reason):
+        self._box_publish(self._box.limit(*self.node.box_cmd(), side=side, reason=reason),
+                          time.monotonic())
+        name = {"left": "linke Hand", "right": "rechte Hand"}.get(side, "ein Arm")
+        self._status(f"Box-Grenze: {name} kommt nicht weiter – beide halten. "
+                     "Loslassen, dann andere Richtung.", "#ffb300")
+
+    def _on_box_status(self, st):
+        state = st.get("state")
+        jog = self.manip_panel.jog
+        if state == "limit" and self._box.engaged:
+            self._box_limit(st.get("side"), st.get("reason", ""))
+        elif state == "rejected" and jog.side == "Box":
+            self._box.release()
+            jog.set_side("Beide")
+            self._status(f"Box abgelehnt: {st.get('reason', '')}.", "#ffb300")
+        elif state == "locked":
+            self._box_ctrl = "locked"
+            if (self._box.engaged and not self._box.moving
+                    and st.get("reason") != "schon eingerastet"):
+                # (neu) eingerastet, z. B. nach ENABLE/GEHEN: Versaetze vom selben Soll
+                self._box.rebase(*self.node.box_cmd())
+        elif state == "unlocked":
+            self._box_ctrl = "unlocked"
 
     def _waist_tick(self):
         """Huefte drehen (Schieber in »Hand bewegen«), ~30 Hz wie der Controller:

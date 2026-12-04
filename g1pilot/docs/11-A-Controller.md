@@ -42,6 +42,7 @@ Am echten Roboter erst in der GUI starten, siehe unten.
 | Steuerkreuz → | **rechte** Hand wählen (LED grün, Standard) |
 | Steuerkreuz ↑ | **beide** Hände, parallel (LED violett) — z. B. eine Kiste tragen |
 | Steuerkreuz ↓ | **beide gespiegelt** (LED türkis): links/rechts und Drehungen spiegelbildlich, Bezug ist die rechte Hand — z. B. Hände auseinander/zueinander |
+| Steuerkreuz ↑ **in BEIDE** (also ↑ zweimal) | **BOX** (LED pink): beide Hände **starr gekoppelt**, Drehpunkt ist die Mitte zwischen den Händen — z. B. eine geklemmte Kiste drehen. Erneut ↑ (oder ←/→/↓) löst die Box. Siehe [Box-Modus](#box-modus-steuerkreuz--zweimal) |
 | Dreieck | Umschalten **VERSCHIEBEN ↔ DREHEN**. Beim Wechsel zu VERSCHIEBEN vibriert der Controller kurz, beim Wechsel zu DREHEN nicht — so ohne GUI unterscheidbar. Beim Drehen leuchtet die LED zusätzlich gedimmt |
 | Linker Stick | VERSCHIEBEN: vor/zurück + links/rechts · DREHEN: kippen (Finger hoch/runter) + schwenken. Rastet auf die Achse ein (bis 20° daneben zählt nur die Hauptrichtung), erst echt schräg fahren beide Achsen |
 | Rechter Stick | VERSCHIEBEN: hoch/runter (vertikal) · DREHEN: rollen (horizontal) |
@@ -121,7 +122,7 @@ was auf einer Seite gewählt wird, zeigt die andere sofort.
 | Was | am Controller | in der Demo-GUI |
 |---|---|---|
 | Modus GEHEN / GREIFEN | L2 / R2 | Kacheln GEHEN / GREIFEN |
-| Hand-Auswahl | Steuerkreuz ◀ ▶ ▲ ▼ | GREIFEN → Hand bewegen: Links / Rechts / Beide / **Gespiegelt** |
+| Hand-Auswahl | Steuerkreuz ◀ ▶ ▲ ▼ (▲ in Beide = Box) | GREIFEN → Hand bewegen: Links / Rechts / Beide / **Gespiegelt** / **Box** |
 | Tempo »Hand bewegen« | L1 / R1 | Tempo Langsam / Normal / Schnell |
 | Geh-Tempo | im GEHEN L1 / R1 (auch L2 halten + ▲ / ▼) | GEHEN → Tempo Langsam / Normal (Schnell nur Anzeige) |
 
@@ -147,6 +148,63 @@ was auf einer Seite gewählt wird, zeigt die andere sofort.
   rechts *Belegung* (Name im Tooltip, bei Xbox mit Tasten-Zuordnung).
 - Zeitstempel je Feld, der neueste gewinnt. Ein alter Modus (vor dem Start
   des jeweiligen Programms gewählt) wird nicht übernommen.
+
+## Box-Modus (Steuerkreuz ↑ zweimal)
+
+Seit 2026-12-03. Zum Halten und Drehen einer Kiste zwischen beiden Händen:
+die Hände bleiben **zueinander fest**, bewegt wird die „Box“ als Ganzes.
+Drehpunkt ist die Mitte zwischen den Händen — Box nach rechts gieren heißt:
+linke Hand fährt vor und dreht mit, rechte Hand fährt zurück und dreht mit.
+
+**So geht's**
+
+1. Hände an die Kiste bringen und **zudrücken** (z. B. in **Gespiegelt**:
+   Stick links/rechts fährt die Hände zueinander). Der Druck bleibt im
+   Box-Modus erhalten — eingerastet wird auf den **kommandierten** Händen,
+   nicht auf den gemessenen.
+2. **Steuerkreuz ↑** (Beide, LED violett), dann **nochmal ↑** → **BOX**,
+   LED **pink**, Statuszeile „BOX – beide Hände gekoppelt“.
+3. Sticks wie gewohnt, nur auf die Box bezogen:
+
+| Bedienung | in BOX |
+|---|---|
+| Linker Stick (VERSCHIEBEN) | Box vor/zurück, links/rechts (Oberkörper-Achsen) |
+| Rechter Stick (VERSCHIEBEN) | Box hoch/runter |
+| Linker Stick (DREHEN) | Box **kippen** (nicken, um die Hand-Hand-Achse) und **gieren** (links/rechts drehen, Drehpunkt Mitte) |
+| Rechter Stick (DREHEN) | Box **rollen** (um die Vor-Achse: eine Hand hoch, die andere runter) |
+| Dreieck, L1/R1, Kreuz | wie immer (Umschalten, Tempo, Stopp) |
+| Kreis (Hand öffnen) | **gesperrt** (lange Vibration) — sonst fiele die Kiste. Erst Box lösen |
+| Viereck (Hand schließen) | erlaubt |
+| Steuerkreuz ↑ | Box lösen → BEIDE. ←/→/↓ lösen ebenfalls und wählen direkt |
+
+**Grenze:** kommt ein Arm nicht weiter (Reichweite, Gelenkgrenze, Körper),
+halten **beide** Hände sofort an, die Box bleibt starr (Controller vibriert
+lang, Statuszeile nennt die Hand). Sticks loslassen, dann in eine andere
+Richtung. Der arm_controller prüft das selbst: weichen die Hände mehr als
+5 mm / 2° von ihrer Box-Lage ab, nimmt er die neue Stellung nicht an.
+
+**Bereiche** (Pose »Box fixieren«, Inspire-Hände, ohne Hüfte): Gieren etwa
+±22° (danach stößt das Handgelenk an den Oberkörper — für mehr die **Hüfte
+drehen**, R2 halten + rechter Stick, die Box dreht mit), Rollen ±20°,
+Kippen −33° … +90°, Verschieben mehrere cm in jede Richtung.
+
+**Wie fest drücken?** Real drückt ein Arm mit `kp` 60 nur etwa **0,34 N je
+mm** Vordruck. In der Sim (MuJoCo, echte IK-Kette, Real-Gains) hält eine
+**1-kg-Kiste erst mit 3–4 cm Zudrücken je Hand** (10–14 N), 1–2 cm reichen
+nicht; **2 kg hält mit den Real-Gains gar nicht** (mit den Sim-Gains ab
+3–4 cm). Hält sie, rutscht sie bei allen Box-Bewegungen nur 2–5 mm / 2–5°.
+Also: in *Gespiegelt* die Hände 3–4 cm über die Kistenwand hinaus
+zudrücken, dann BOX. Messwerte: `analysen/box_lock_sim.md` im Projektordner.
+
+**Sonst noch:**
+- Posen, Abläufe, Grundstellung und Spiegeln laufen in BOX nur, wenn die
+  geplante Fahrt die Hände in der Box-Lage hält (≤ 15 mm / 5°) — sonst lehnt
+  der arm_controller ab („Box eingerastet … erst Box lösen“).
+- NOT-HALT, Arme abgeben und GEHEN lösen die Box im arm_controller. Nach
+  R2/ENABLE rastet sie (Auswahl noch BOX) neu auf der jetzigen Lage ein.
+- Ohne kommandierte Handposen (arm_controller läuft nicht) wird BOX nicht
+  gewählt: lange Vibration, Auswahl bleibt BEIDE.
+- Die Demo-GUI kann dasselbe: GREIFEN → Hand bewegen → Arm **Box**.
 
 ## Hüfte drehen (R2 halten)
 

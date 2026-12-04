@@ -17,6 +17,7 @@ Richtet sich an Entwickler. Bedienung und Belegung: [11-A-Controller.md](11-A-Co
 | `launch/bringup_sim.launch.py` | setzt `ps4_arms` aus `G1_PS4_ARMS` (Sim-Defaults) |
 | `launch/bringup_real.launch.py` | setzt `ps4_arms` aus `G1_PS4_ARMS` mit Real-Werten (Langsam/max Normal, R2 ohne `start_balancing`) |
 | `teleoperation/demo_gui.py`, `teleoperation/gui_base.py` | zeigen einen NOT-HALT von außen (PS-Taste) an; Demo-GUI folgt dem gemeinsamen Zustand (Kacheln, Hand-Auswahl, Tempo) |
+| `g1pilot/teleoperation/box_lock.py` | BOX-Modus: Box-Rahmen, starre Versätze, Jog der Box (`BoxJog`), Topics `/g1pilot/box_lock` (+ `/status`) |
 | `g1pilot/teleoperation/shared_state.py` | gemeinsamer Bedienzustand GUI ↔ Controller (`/g1pilot/teleop_state`, latched JSON, Zeitstempel je Feld) |
 | `g1pilot/teleoperation/status_line.py` | Texte der Startleiste (Onboard-Modus) und Controller-Zustand (Typ, Belegung) |
 | `docker-compose.ps4.yml` | `/dev/input` + `device_cgroup_rules: c 13:* rmw` für `g1pilot-sim` |
@@ -283,13 +284,51 @@ aufleuchten. Zuordnung: `pose_store` `quickslots`
 `/g1pilot/waist/center`; den Sollwert führt der arm_controller. Topics,
 Parameter und Sim/Real-Unterschiede: [24-T-Hueftdrehung.md](24-T-Hueftdrehung.md).
 
+## BOX-Modus (2026-12-03)
+
+Auswahl `box` in `ArmTeleopLogic` (Steuerkreuz ↑ in `both`), Logik in
+`teleoperation/box_lock.py`, geteilt von Controller und Demo-GUI.
+
+- **Box-Rahmen:** Ursprung = Mitte der beiden Hand-Kontaktpunkte, y = rechte
+  → linke Hand, x = Becken-x orthogonalisiert, z = x × y (bei Händen
+  hintereinander Bezug z). Beim Einrasten `O_s = B⁻¹·Hand_s` je Hand, danach
+  ist jedes Handziel `B·O_s` — die Hände sind exakt starr gekoppelt.
+- **Eingerastet wird auf den kommandierten Posen** (`/g1pilot/hand_cmd_pose/<side>`),
+  nicht auf TF: so bleibt die Klemm-Vorspannung (Soll innerhalb der Kiste)
+  erhalten. Fehlt eine kommandierte Pose, wird BOX abgelehnt.
+- **Jog:** Verschieben in Becken-Achsen (mit Hüftdrehung gedreht wie der
+  normale Jog), Drehen um die **Box-Achsen** (rechts multipliziert,
+  Drehpunkt Box-Mitte). Vorlauf begrenzt gegen die aus den kommandierten
+  Händen geschätzte Box (Mitte der beiden Schätzungen) — wie `lead_limits`.
+- **Halten:** beim Loslassen beide Hände an der geschätzten Box (gleicht
+  kleine Verzerrung aus), per HoldStreamer wiederholt.
+- **Grenze:** `/g1pilot/box_lock/status` = `limit` vom arm_controller oder
+  eigene Prüfung (kommandierte Hände > 10 mm / 4° verzerrt) → beide halten
+  an der Box der **zurückliegenden** Hand, Sperre bis die Sticks los sind,
+  lange Vibration.
+- **Einrasten im arm_controller:** `/g1pilot/box_lock` (`{"active", "source"}`).
+  Bestätigung latched auf `/g1pilot/box_lock/status`
+  (`locked`/`unlocked`/`limit`/`rejected`, mit `side`, `reason`, `err_mm`,
+  `err_deg`, `hand_dist_mm`, `t`). Solange BOX gewählt, aber nicht
+  bestätigt, fordert der Controller jede Sekunde neu an (z. B. nach
+  NOT-HALT + R2). `locked` mit Grund `ENABLE` = Soll neu aus der Messung →
+  Versätze neu (`rebase`). `rejected` → zurück auf BEIDE.
+- Kreis (öffnen) ist in BOX gesperrt (`box_open_blocked`), LED pink
+  (255, 40, 160). Demo-GUI und Controller teilen die Auswahl über
+  `teleop_state` (`arm_side = "box"`); beide senden `box_lock`, der
+  arm_controller nimmt doppelte Anforderungen idempotent.
+
+Gekoppelte IK-Annahme, Nullraum und Plan-Prüfung im arm_controller:
+[20-T-Arm-Manipulation.md](20-T-Arm-Manipulation.md#box-modus-gekoppelte-ik-annahme).
+
 ## Tests
 
 ```bash
 # Unit-Tests (ohne Controller/Roboter; die ROS-/GUI-Tests brauchen rclpy/PyQt6 -> im Container)
 python3 -m pytest -q test/test_ps4_arm_teleop.py test/test_ps4_joystick.py test/test_xbox_layout.py \
     test/test_ps4_arm_teleop_node.py test/test_gui_external_estop.py \
-    test/test_demo_gui_jog_hold.py test/test_arm_mirror.py
+    test/test_demo_gui_jog_hold.py test/test_arm_mirror.py \
+    test/test_box_lock.py test/test_box_lock_controller.py test/test_demo_gui_box.py
 
 # Ende-zu-Ende gegen die laufende Sim (G1_PS4_ARMS=1, Controller nicht nötig)
 docker exec -it g1pilot-g1pilot-sim-1 bash -c \

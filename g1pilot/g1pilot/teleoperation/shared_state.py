@@ -10,7 +10,8 @@ Controller immer dasselbe -- egal, auf welcher Seite gewechselt wurde.
 
 Felder (jedes mit eigenem Zeitstempel, letzter Schreiber gewinnt):
   mode        "walk" | "grasp"   Modus GEHEN / GREIFEN (Kacheln, L2 / R2)
-  arm_side    "left" | "right" | "both" | "mirror"   Hand-Auswahl
+  arm_side    "left" | "right" | "both" | "mirror" | "box"   Hand-Auswahl
+              (box = beide Haende gekoppelt, teleoperation/box_lock.py)
   arm_speed   "Langsam" | "Normal" | "Schnell"       Tempo "Hand bewegen"
   walk_speed  "Langsam" | "Normal" | "Schnell"       Geh-Tempo
 
@@ -35,7 +36,7 @@ TOPIC = "/g1pilot/teleop_state"
 SPEED_ORDER = ("Langsam", "Normal", "Schnell")
 FIELDS = {
     "mode": ("walk", "grasp"),
-    "arm_side": ("left", "right", "both", "mirror"),
+    "arm_side": ("left", "right", "both", "mirror", "box"),
     "arm_speed": tuple(JOG_SPEED_ORDER),
     "walk_speed": SPEED_ORDER,
 }

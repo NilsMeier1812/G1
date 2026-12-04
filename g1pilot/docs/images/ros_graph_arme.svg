@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2689" height="609" viewBox="0 0 2689 609" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
-<rect width="2689" height="609" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2689" height="660" viewBox="0 0 2689 660" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+<rect width="2689" height="660" fill="#ffffff"/>
 <text x="20.0" y="34.0" font-size="20" font-weight="bold" fill="#1e1e1e" text-anchor="start">g1pilot — Arme, Huefte und Haende</text>
 <text x="440.8" y="34.0" font-size="11" fill="#555555" text-anchor="start">ROS-Nodes und Topics, aus dem Code ermittelt mit tools/ros_graph.py</text>
 <g transform="translate(20,118.0)">
@@ -37,234 +37,252 @@
 <text x="12.0" y="314.0" font-size="9" fill="#555555" text-anchor="start">Topics ohne Subscriber: Anzeige in RViz. {left,right} = zwei Topics.</text>
 </g>
 <g transform="translate(20,118.0)">
-<path d="M2240.1,220.3 L2250.1,220.3 L2250.1,259.9 L2294.2,259.9" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M2287.2,256.4 L2294.2,259.9 L2287.2,263.4 z" fill="#1f6fb2"/>
-<path d="M1817.9,293.7 L1830.7,293.7 L1830.7,301.7 L2062.5,301.7 L2062.5,280.7 L2103.7,280.7" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M2096.7,277.2 L2103.7,280.7 L2096.7,284.2 z" fill="#1f6fb2"/>
-<path d="M2224.9,280.7 L2250.1,280.7 L2250.1,276.2 L2294.2,276.2" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M2287.2,272.7 L2294.2,276.2 L2287.2,279.7 z" fill="#1f6fb2"/>
-<path d="M2442.0,268.1 L2460.1,268.1 L2460.1,278.3 L2496.1,278.3" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M2489.1,274.8 L2496.1,278.3 L2489.1,281.8 z" fill="#1f6fb2"/>
-<path d="M2622.8,278.3 L2632.8,278.3 L2632.8,461.6 L1637.0,461.6 L1637.0,293.7 L1675.8,293.7" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M1668.8,290.2 L1675.8,293.7 L1668.8,297.2 z" fill="#1f6fb2"/>
-<path d="M1001.7,413.1 L1023.1,413.1 L1023.1,427.0 L1059.1,427.0" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M1052.1,423.5 L1059.1,427.0 L1052.1,430.5 z" fill="#c0392b"/>
-<path d="M2240.1,220.3 L2250.1,220.3 L2250.1,205.1 L2286.1,205.1" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M2279.1,201.6 L2286.1,205.1 L2279.1,208.6 z" fill="#c0392b"/>
-<path d="M1820.7,182.1 L1830.7,182.1 L1830.7,-24.0 L1023.1,-24.0 L1023.1,209.0 L1063.8,209.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M2240.1,250.5 L2250.1,250.5 L2250.1,290.4 L2294.2,290.4" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M2287.2,286.9 L2294.2,290.4 L2287.2,293.9 z" fill="#1f6fb2"/>
+<path d="M1817.9,325.3 L1830.7,325.3 L1830.7,333.3 L2062.5,333.3 L2062.5,310.9 L2103.7,310.9" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M2096.7,307.4 L2103.7,310.9 L2096.7,314.4 z" fill="#1f6fb2"/>
+<path d="M2224.9,310.9 L2250.1,310.9 L2250.1,306.7 L2294.2,306.7" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M2287.2,303.2 L2294.2,306.7 L2287.2,310.2 z" fill="#1f6fb2"/>
+<path d="M2442.0,298.5 L2460.1,298.5 L2460.1,309.4 L2496.1,309.4" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M2489.1,305.9 L2496.1,309.4 L2489.1,312.9 z" fill="#1f6fb2"/>
+<path d="M2622.8,309.4 L2632.8,309.4 L2632.8,512.6 L1637.0,512.6 L1637.0,325.3 L1675.8,325.3" fill="none" stroke="#1f6fb2" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1668.8,321.8 L1675.8,325.3 L1668.8,328.8 z" fill="#1f6fb2"/>
+<path d="M1001.7,464.1 L1023.1,464.1 L1023.1,477.0 L1059.1,477.0" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M1052.1,473.5 L1059.1,477.0 L1052.1,480.5 z" fill="#c0392b"/>
+<path d="M2240.1,250.5 L2250.1,250.5 L2250.1,235.5 L2286.1,235.5" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/>
+<path d="M2279.1,232.0 L2286.1,235.5 L2279.1,239.0 z" fill="#c0392b"/>
+<path d="M1820.7,199.4 L1830.7,199.4 L1830.7,-24.0 L1023.1,-24.0 L1023.1,209.0 L1063.8,209.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1056.8,205.5 L1063.8,209.0 L1056.8,212.5 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,227.0 L1063.8,227.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,227.0 L1063.8,227.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1056.8,223.5 L1063.8,227.0 L1056.8,230.5 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,218.0 L1063.8,218.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,218.0 L1063.8,218.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1056.8,214.5 L1063.8,218.0 L1056.8,221.5 z" fill="#4a4a4a"/>
-<path d="M1235.7,218.0 L1250.4,218.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,118.1 L1464.7,118.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1457.7,114.6 L1464.7,118.1 L1457.7,121.6 z" fill="#4a4a4a"/>
-<path d="M1613.3,118.1 L1637.0,118.1 L1637.0,182.1 L1673.0,182.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1666.0,178.6 L1673.0,182.1 L1666.0,185.6 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,243.8 L1425.0,243.8 L1425.0,218.1 L1464.6,218.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1457.6,214.6 L1464.6,218.1 L1457.6,221.6 z" fill="#4a4a4a"/>
-<path d="M1613.4,218.1 L1637.0,218.1 L1637.0,182.1 L1673.0,182.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1666.0,178.6 L1673.0,182.1 L1666.0,185.6 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,461.6 L559.4,461.6 L559.4,256.5 L636.6,256.5" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M629.6,253.0 L636.6,256.5 L629.6,260.0 z" fill="#4a4a4a"/>
-<path d="M837.6,262.5 L877.6,262.5 L877.6,290.7 L887.6,290.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M880.6,287.2 L887.6,290.7 L880.6,294.2 z" fill="#4a4a4a"/>
-<path d="M837.6,250.5 L847.6,250.5 L847.6,233.8 L908.0,233.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M901.0,230.3 L908.0,233.8 L901.0,237.3 z" fill="#4a4a4a"/>
-<path d="M987.0,103.4 L1033.1,103.4 L1033.1,109.0 L1081.7,109.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1235.7,218.0 L1250.4,218.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,143.9 L1464.7,143.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1457.7,140.4 L1464.7,143.9 L1457.7,147.4 z" fill="#4a4a4a"/>
+<path d="M1613.3,143.9 L1637.0,143.9 L1637.0,199.4 L1673.0,199.4" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1666.0,195.9 L1673.0,199.4 L1666.0,202.9 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,243.9 L1425.0,243.9 L1425.0,243.9 L1464.6,243.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1457.6,240.4 L1464.6,243.9 L1457.6,247.4 z" fill="#4a4a4a"/>
+<path d="M1613.4,243.9 L1637.0,243.9 L1637.0,199.4 L1673.0,199.4" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1666.0,195.9 L1673.0,199.4 L1666.0,202.9 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,-33.0 L549.4,-33.0 L549.4,261.0 L636.6,261.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M629.6,257.5 L636.6,261.0 L629.6,264.5 z" fill="#4a4a4a"/>
+<path d="M837.6,267.0 L877.6,267.0 L877.6,311.7 L887.6,311.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M880.6,308.2 L887.6,311.7 L880.6,315.2 z" fill="#4a4a4a"/>
+<path d="M837.6,255.0 L847.6,255.0 L847.6,254.8 L908.0,254.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,251.3 L908.0,254.8 L901.0,258.3 z" fill="#4a4a4a"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,274.0 L1097.4,274.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1090.4,270.5 L1097.4,274.0 L1090.4,277.5 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,262.0 L1097.4,262.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1090.4,258.5 L1097.4,262.0 L1090.4,265.5 z" fill="#4a4a4a"/>
+<path d="M1202.1,268.0 L1250.4,268.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,512.6 L549.4,512.6 L549.4,311.0 L667.7,311.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M660.7,307.5 L667.7,311.0 L660.7,314.5 z" fill="#4a4a4a"/>
+<path d="M806.5,317.0 L877.6,317.0 L877.6,311.7 L887.6,311.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M880.6,308.2 L887.6,311.7 L880.6,315.2 z" fill="#4a4a4a"/>
+<path d="M806.5,305.0 L847.6,305.0 L847.6,254.8 L908.0,254.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,251.3 L908.0,254.8 L901.0,258.3 z" fill="#4a4a4a"/>
+<path d="M987.0,106.6 L1033.1,106.6 L1033.1,109.0 L1081.7,109.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1074.7,105.5 L1081.7,109.0 L1074.7,112.5 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,127.0 L1081.7,127.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,127.0 L1081.7,127.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1074.7,123.5 L1081.7,127.0 L1074.7,130.5 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,118.0 L1081.7,118.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,118.0 L1081.7,118.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1074.7,114.5 L1081.7,118.0 L1074.7,121.5 z" fill="#4a4a4a"/>
-<path d="M1217.8,118.0 L1250.4,118.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M987.0,103.4 L1033.1,103.4 L1033.1,18.0 L1063.8,18.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1217.8,118.0 L1250.4,118.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M987.0,106.6 L1033.1,106.6 L1033.1,18.0 L1063.8,18.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1056.8,14.5 L1063.8,18.0 L1056.8,21.5 z" fill="#4a4a4a"/>
-<path d="M1235.7,18.0 L1250.4,18.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,-33.0 L549.4,-33.0 L549.4,206.5 L652.0,206.5" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M645.0,203.0 L652.0,206.5 L645.0,210.0 z" fill="#4a4a4a"/>
-<path d="M822.2,206.5 L857.6,206.5 L857.6,112.7 L913.7,112.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M906.7,109.2 L913.7,112.7 L906.7,116.2 z" fill="#4a4a4a"/>
-<path d="M822.2,206.5 L857.6,206.5 L857.6,278.3 L887.6,278.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M880.6,274.8 L887.6,278.3 L880.6,281.8 z" fill="#4a4a4a"/>
-<path d="M822.2,206.5 L857.6,206.5 L857.6,224.8 L908.0,224.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M901.0,221.3 L908.0,224.8 L901.0,228.3 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,74.0 L1078.6,74.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1235.7,18.0 L1250.4,18.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,-33.0 L559.4,-33.0 L559.4,211.0 L652.0,211.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M645.0,207.5 L652.0,211.0 L645.0,214.5 z" fill="#4a4a4a"/>
+<path d="M822.2,205.0 L857.6,205.0 L857.6,115.9 L913.7,115.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M906.7,112.4 L913.7,115.9 L906.7,119.4 z" fill="#4a4a4a"/>
+<path d="M822.2,205.0 L857.6,205.0 L857.6,299.3 L887.6,299.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M880.6,295.8 L887.6,299.3 L880.6,302.8 z" fill="#4a4a4a"/>
+<path d="M822.2,217.0 L847.6,217.0 L847.6,254.8 L908.0,254.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,251.3 L908.0,254.8 L901.0,258.3 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,74.0 L1078.6,74.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1071.6,70.5 L1078.6,74.0 L1071.6,77.5 z" fill="#4a4a4a"/>
-<path d="M987.0,103.4 L1033.1,103.4 L1033.1,62.0 L1078.6,62.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M987.0,106.6 L1033.1,106.6 L1033.1,62.0 L1078.6,62.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1071.6,58.5 L1078.6,62.0 L1071.6,65.5 z" fill="#4a4a4a"/>
-<path d="M1220.9,68.0 L1250.4,68.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,-33.0 L559.4,-33.0 L559.4,156.5 L648.9,156.5" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M641.9,153.0 L648.9,156.5 L641.9,160.0 z" fill="#4a4a4a"/>
-<path d="M825.3,150.5 L847.6,150.5 L847.6,103.4 L913.7,103.4" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M906.7,99.9 L913.7,103.4 L906.7,106.9 z" fill="#4a4a4a"/>
-<path d="M825.3,162.5 L847.6,162.5 L847.6,233.8 L908.0,233.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M901.0,230.3 L908.0,233.8 L901.0,237.3 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,168.0 L1079.1,168.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1220.9,68.0 L1250.4,68.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,-33.0 L569.4,-33.0 L569.4,161.0 L648.9,161.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M641.9,157.5 L648.9,161.0 L641.9,164.5 z" fill="#4a4a4a"/>
+<path d="M825.3,155.0 L847.6,155.0 L847.6,106.6 L913.7,106.6" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M906.7,103.1 L913.7,106.6 L906.7,110.1 z" fill="#4a4a4a"/>
+<path d="M825.3,167.0 L847.6,167.0 L847.6,254.8 L908.0,254.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,251.3 L908.0,254.8 L901.0,258.3 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,168.0 L1079.1,168.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="M1072.1,164.5 L1079.1,168.0 L1072.1,171.5 z" fill="#4a4a4a"/>
-<path d="M1220.5,168.0 L1250.4,168.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M992.7,239.8 L1023.1,239.8 L1023.1,262.0 L1074.1,262.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1067.1,258.5 L1074.1,262.0 L1067.1,265.5 z" fill="#4a4a4a"/>
-<path d="M999.7,236.3 L992.7,239.8 L999.7,243.3 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,274.0 L1074.1,274.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1067.1,270.5 L1074.1,274.0 L1067.1,277.5 z" fill="#4a4a4a"/>
-<path d="M1225.4,268.0 L1250.4,268.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,324.0 L1081.5,324.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1074.5,320.5 L1081.5,324.0 L1074.5,327.5 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,312.0 L1081.5,312.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1074.5,308.5 L1081.5,312.0 L1074.5,315.5 z" fill="#4a4a4a"/>
-<path d="M1218.0,318.0 L1250.4,318.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,374.0 L1088.2,374.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1081.2,370.5 L1088.2,374.0 L1081.2,377.5 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,362.0 L1088.2,362.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1081.2,358.5 L1088.2,362.0 L1081.2,365.5 z" fill="#4a4a4a"/>
-<path d="M1211.3,368.0 L1250.4,368.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,168.1 L1452.1,168.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1445.1,164.6 L1452.1,168.1 L1445.1,171.6 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,409.0 L1059.1,409.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1052.1,405.5 L1059.1,409.0 L1052.1,412.5 z" fill="#4a4a4a"/>
-<path d="M1013.1,284.5 L1033.1,284.5 L1033.1,418.0 L1059.1,418.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1052.1,414.5 L1059.1,418.0 L1052.1,421.5 z" fill="#4a4a4a"/>
-<path d="M1240.4,418.0 L1260.4,418.0 L1260.4,293.7 L1637.0,293.7 L1637.0,293.7 L1675.8,293.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1668.8,290.2 L1675.8,293.7 L1668.8,297.2 z" fill="#4a4a4a"/>
-<path d="M1817.9,293.7 L1830.7,293.7 L1830.7,225.3 L1866.7,225.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1859.7,221.8 L1866.7,225.3 L1859.7,228.8 z" fill="#4a4a4a"/>
-<path d="M2042.5,225.3 L2052.5,225.3 L2052.5,-42.0 L1250.4,-42.0 L1250.4,195.2 L1286.4,195.2" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1279.4,191.7 L1286.4,195.2 L1279.4,198.7 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,268.1 L1451.0,268.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1444.0,264.6 L1451.0,268.1 L1444.0,271.6 z" fill="#4a4a4a"/>
-<path d="M1627.0,268.1 L1637.0,268.1 L1637.0,293.7 L1675.8,293.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1668.8,290.2 L1675.8,293.7 L1668.8,297.2 z" fill="#4a4a4a"/>
-<path d="M992.7,227.8 L1043.1,227.8 L1043.1,342.1 L1425.0,342.1 L1425.0,318.1 L1482.4,318.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1475.4,314.6 L1482.4,318.1 L1475.4,321.6 z" fill="#4a4a4a"/>
-<path d="M1595.6,318.1 L1637.0,318.1 L1637.0,293.7 L1675.8,293.7" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1668.8,290.2 L1675.8,293.7 L1668.8,297.2 z" fill="#4a4a4a"/>
-<path d="M1817.9,293.7 L1830.7,293.7 L1830.7,275.3 L1893.5,275.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M1886.5,271.8 L1893.5,275.3 L1886.5,278.8 z" fill="#4a4a4a"/>
-<path d="M2015.8,275.3 L2052.5,275.3 L2052.5,470.6 L847.6,470.6 L847.6,233.8 L908.0,233.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M901.0,230.3 L908.0,233.8 L901.0,237.3 z" fill="#4a4a4a"/>
-<path d="M1405.0,195.2 L1415.0,195.2 L1415.0,91.2 L2062.5,91.2 L2062.5,220.3 L2088.5,220.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M2081.5,216.8 L2088.5,220.3 L2081.5,223.8 z" fill="#4a4a4a"/>
-<path d="M539.4,233.8 L549.4,233.8 L549.4,282.8 L867.6,282.8 L867.6,242.8 L908.0,242.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M901.0,239.3 L908.0,242.8 L901.0,246.3 z" fill="#4a4a4a"/>
-<text x="708.5" y="278.8" font-size="9" fill="#4a4a4a" text-anchor="middle">Bluetooth LE</text>
-<path d="M533.9,103.4 L569.4,103.4 L569.4,94.1 L847.6,94.1 L847.6,94.1 L913.7,94.1" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
-<path d="M906.7,90.6 L913.7,94.1 L906.7,97.6 z" fill="#4a4a4a"/>
-<text x="708.5" y="90.1" font-size="9" fill="#4a4a4a" text-anchor="middle">HTTP JSON</text>
-<rect x="887.6" y="265.8" width="125.6" height="37.3" rx="7" fill="#fdf3b0" stroke="#b8a23a" stroke-width="1.6"/>
-<text x="950.3" y="282.8" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">ps4_arm_teleop</text>
-<text x="950.3" y="295.4" font-size="9" fill="#555555" text-anchor="middle">G1_PS4_ARMS=1</text>
-<rect x="908.0" y="215.8" width="84.7" height="36.0" rx="7" fill="#e6dcf7" stroke="#8a6cc2" stroke-width="1.6"/>
-<text x="950.3" y="238.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">demo_gui</text>
-<rect x="1286.4" y="182.4" width="118.6" height="25.6" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
-<text x="1345.7" y="199.4" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">arm_controller</text>
-<rect x="1673.0" y="169.3" width="147.7" height="25.6" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
-<text x="1746.8" y="186.3" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">interactive_marker</text>
-<rect x="913.7" y="84.7" width="73.3" height="37.3" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
-<text x="950.3" y="101.7" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">arm_api</text>
-<text x="950.3" y="114.3" font-size="9" fill="#555555" text-anchor="middle">HTTP :8770</text>
-<rect x="1675.8" y="275.0" width="142.0" height="37.3" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
-<text x="1746.8" y="292.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">inspire_ftp_bridge</text>
-<text x="1746.8" y="304.6" font-size="9" fill="#555555" text-anchor="middle">G1_INSPIRE_HANDS=1</text>
-<rect x="899.0" y="388.6" width="102.6" height="49.0" rx="7" fill="#bff0d4" stroke="#3fa36b" stroke-width="1.6" stroke-dasharray="5 3"/>
-<text x="950.3" y="405.6" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">loco_client</text>
-<text x="950.3" y="418.2" font-size="9" font-weight="bold" fill="#c0392b" text-anchor="middle">NUR REAL</text>
-<text x="950.3" y="429.9" font-size="9" fill="#555555" text-anchor="middle">Unitree LocoClient</text>
-<rect x="2298.2" y="239.6" width="147.9" height="49.0" fill="#c8c8c8" stroke="#7a7a7a"/>
-<rect x="2294.2" y="243.6" width="147.9" height="49.0" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4" stroke-dasharray="5 3"/>
-<text x="2368.1" y="260.6" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">MuJoCo-Simulation</text>
-<text x="2368.1" y="273.2" font-size="9" font-weight="bold" fill="#1f6fb2" text-anchor="middle">NUR SIM</text>
-<text x="2368.1" y="284.9" font-size="9" fill="#555555" text-anchor="middle">unitree_sdk2py_bridge</text>
-<rect x="2290.1" y="176.6" width="164.1" height="49.0" fill="#c8c8c8" stroke="#7a7a7a"/>
-<rect x="2286.1" y="180.6" width="164.1" height="49.0" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4" stroke-dasharray="5 3"/>
-<text x="2368.1" y="197.6" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">G1 onboard (Unitree)</text>
-<text x="2368.1" y="210.2" font-size="9" font-weight="bold" fill="#c0392b" text-anchor="middle">NUR REAL</text>
-<text x="2368.1" y="221.9" font-size="9" fill="#555555" text-anchor="middle">Motoren, Loco-Dienst</text>
-<rect x="394.0" y="211.2" width="149.4" height="37.3" fill="#c8c8c8" stroke="#7a7a7a"/>
-<rect x="390.0" y="215.2" width="149.4" height="37.3" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4"/>
-<text x="464.7" y="232.2" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Handy (Browser)</text>
-<text x="464.7" y="244.8" font-size="9" fill="#555555" text-anchor="middle">Web Bluetooth -&gt; Demo-GUI</text>
-<rect x="399.5" y="80.7" width="138.4" height="37.3" fill="#c8c8c8" stroke="#7a7a7a"/>
-<rect x="395.5" y="84.7" width="138.4" height="37.3" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4"/>
-<text x="464.7" y="101.7" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">HTTP-Client</text>
-<text x="464.7" y="114.3" font-size="9" fill="#555555" text-anchor="middle">Skripte, Fremdprogramme</text>
+<path d="M1220.5,168.0 L1250.4,168.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M992.7,263.8 L1023.1,263.8 L1023.1,312.0 L1074.1,312.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1067.1,308.5 L1074.1,312.0 L1067.1,315.5 z" fill="#4a4a4a"/>
+<path d="M999.7,260.3 L992.7,263.8 L999.7,267.3 z" fill="#4a4a4a"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,324.0 L1074.1,324.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1067.1,320.5 L1074.1,324.0 L1067.1,327.5 z" fill="#4a4a4a"/>
+<path d="M1225.4,318.0 L1250.4,318.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,374.0 L1081.5,374.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1074.5,370.5 L1081.5,374.0 L1074.5,377.5 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,362.0 L1081.5,362.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1074.5,358.5 L1081.5,362.0 L1074.5,365.5 z" fill="#4a4a4a"/>
+<path d="M1218.0,368.0 L1250.4,368.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,424.0 L1088.2,424.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1081.2,420.5 L1088.2,424.0 L1081.2,427.5 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,412.0 L1088.2,412.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1081.2,408.5 L1088.2,412.0 L1081.2,415.5 z" fill="#4a4a4a"/>
+<path d="M1211.3,418.0 L1250.4,418.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,193.9 L1452.1,193.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1445.1,190.4 L1452.1,193.9 L1445.1,197.4 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,459.0 L1059.1,459.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1052.1,455.5 L1059.1,459.0 L1052.1,462.5 z" fill="#4a4a4a"/>
+<path d="M1013.1,305.5 L1033.1,305.5 L1033.1,468.0 L1059.1,468.0" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1052.1,464.5 L1059.1,468.0 L1052.1,471.5 z" fill="#4a4a4a"/>
+<path d="M1240.4,468.0 L1250.4,468.0 L1250.4,468.0 L1637.0,468.0 L1637.0,325.3 L1675.8,325.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1668.8,321.8 L1675.8,325.3 L1668.8,328.8 z" fill="#4a4a4a"/>
+<path d="M1817.9,325.3 L1830.7,325.3 L1830.7,254.4 L1866.7,254.4" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1859.7,250.9 L1866.7,254.4 L1859.7,257.9 z" fill="#4a4a4a"/>
+<path d="M2042.5,254.4 L2052.5,254.4 L2052.5,-42.0 L1250.4,-42.0 L1250.4,221.9 L1286.4,221.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1279.4,218.4 L1286.4,221.9 L1279.4,225.4 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,293.9 L1451.0,293.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1444.0,290.4 L1451.0,293.9 L1444.0,297.4 z" fill="#4a4a4a"/>
+<path d="M1627.0,293.9 L1637.0,293.9 L1637.0,325.3 L1675.8,325.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1668.8,321.8 L1675.8,325.3 L1668.8,328.8 z" fill="#4a4a4a"/>
+<path d="M992.7,254.8 L1043.1,254.8 L1043.1,343.9 L1425.0,343.9 L1425.0,343.9 L1482.4,343.9" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1475.4,340.4 L1482.4,343.9 L1475.4,347.4 z" fill="#4a4a4a"/>
+<path d="M1595.6,343.9 L1637.0,343.9 L1637.0,325.3 L1675.8,325.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1668.8,321.8 L1675.8,325.3 L1668.8,328.8 z" fill="#4a4a4a"/>
+<path d="M1817.9,325.3 L1830.7,325.3 L1830.7,304.4 L1893.5,304.4" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M1886.5,300.9 L1893.5,304.4 L1886.5,307.9 z" fill="#4a4a4a"/>
+<path d="M2015.8,304.4 L2052.5,304.4 L2052.5,521.6 L847.6,521.6 L847.6,254.8 L908.0,254.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,251.3 L908.0,254.8 L901.0,258.3 z" fill="#4a4a4a"/>
+<path d="M1405.0,221.9 L1415.0,221.9 L1415.0,218.5 L2062.5,218.5 L2062.5,250.5 L2088.5,250.5" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M2081.5,247.0 L2088.5,250.5 L2081.5,254.0 z" fill="#4a4a4a"/>
+<path d="M539.4,259.3 L559.4,259.3 L559.4,287.8 L867.6,287.8 L867.6,263.8 L908.0,263.8" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M901.0,260.3 L908.0,263.8 L901.0,267.3 z" fill="#4a4a4a"/>
+<text x="713.5" y="283.8" font-size="9" fill="#4a4a4a" text-anchor="middle">Bluetooth LE</text>
+<path d="M533.9,106.6 L579.4,106.6 L579.4,97.3 L847.6,97.3 L847.6,97.3 L913.7,97.3" fill="none" stroke="#4a4a4a" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M906.7,93.8 L913.7,97.3 L906.7,100.8 z" fill="#4a4a4a"/>
+<text x="713.5" y="93.3" font-size="9" fill="#4a4a4a" text-anchor="middle">HTTP JSON</text>
+<rect x="887.6" y="286.8" width="125.6" height="37.3" rx="7" fill="#fdf3b0" stroke="#b8a23a" stroke-width="1.6"/>
+<text x="950.3" y="303.8" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">ps4_arm_teleop</text>
+<text x="950.3" y="316.4" font-size="9" fill="#555555" text-anchor="middle">G1_PS4_ARMS=1</text>
+<rect x="908.0" y="245.8" width="84.7" height="27.0" rx="7" fill="#e6dcf7" stroke="#8a6cc2" stroke-width="1.6"/>
+<text x="950.3" y="263.5" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">demo_gui</text>
+<rect x="1286.4" y="209.1" width="118.6" height="25.6" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
+<text x="1345.7" y="226.1" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">arm_controller</text>
+<rect x="1673.0" y="186.6" width="147.7" height="25.6" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
+<text x="1746.8" y="203.6" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">interactive_marker</text>
+<rect x="913.7" y="88.0" width="73.3" height="37.3" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
+<text x="950.3" y="105.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">arm_api</text>
+<text x="950.3" y="117.6" font-size="9" fill="#555555" text-anchor="middle">HTTP :8770</text>
+<rect x="1675.8" y="306.7" width="142.0" height="37.3" rx="7" fill="#fbd8b8" stroke="#c98142" stroke-width="1.6"/>
+<text x="1746.8" y="323.7" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">inspire_ftp_bridge</text>
+<text x="1746.8" y="336.3" font-size="9" fill="#555555" text-anchor="middle">G1_INSPIRE_HANDS=1</text>
+<rect x="899.0" y="439.6" width="102.6" height="49.0" rx="7" fill="#bff0d4" stroke="#3fa36b" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="950.3" y="456.6" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">loco_client</text>
+<text x="950.3" y="469.2" font-size="9" font-weight="bold" fill="#c0392b" text-anchor="middle">NUR REAL</text>
+<text x="950.3" y="480.9" font-size="9" fill="#555555" text-anchor="middle">Unitree LocoClient</text>
+<rect x="2298.2" y="270.0" width="147.9" height="49.0" fill="#c8c8c8" stroke="#7a7a7a"/>
+<rect x="2294.2" y="274.0" width="147.9" height="49.0" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="2368.1" y="291.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">MuJoCo-Simulation</text>
+<text x="2368.1" y="303.6" font-size="9" font-weight="bold" fill="#1f6fb2" text-anchor="middle">NUR SIM</text>
+<text x="2368.1" y="315.3" font-size="9" fill="#555555" text-anchor="middle">unitree_sdk2py_bridge</text>
+<rect x="2290.1" y="207.0" width="164.1" height="49.0" fill="#c8c8c8" stroke="#7a7a7a"/>
+<rect x="2286.1" y="211.0" width="164.1" height="49.0" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="2368.1" y="228.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">G1 onboard (Unitree)</text>
+<text x="2368.1" y="240.6" font-size="9" font-weight="bold" fill="#c0392b" text-anchor="middle">NUR REAL</text>
+<text x="2368.1" y="252.3" font-size="9" fill="#555555" text-anchor="middle">Motoren, Loco-Dienst</text>
+<rect x="394.0" y="236.7" width="149.4" height="37.3" fill="#c8c8c8" stroke="#7a7a7a"/>
+<rect x="390.0" y="240.7" width="149.4" height="37.3" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4"/>
+<text x="464.7" y="257.7" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Handy (Browser)</text>
+<text x="464.7" y="270.3" font-size="9" fill="#555555" text-anchor="middle">Web Bluetooth -&gt; Demo-GUI</text>
+<rect x="399.5" y="84.0" width="138.4" height="37.3" fill="#c8c8c8" stroke="#7a7a7a"/>
+<rect x="395.5" y="88.0" width="138.4" height="37.3" fill="#e4e4e4" stroke="#7a7a7a" stroke-width="1.4"/>
+<text x="464.7" y="105.0" font-size="12" font-weight="bold" fill="#1e1e1e" text-anchor="middle">HTTP-Client</text>
+<text x="464.7" y="117.6" font-size="9" fill="#555555" text-anchor="middle">Skripte, Fremdprogramme</text>
 <rect x="1063.8" y="200.0" width="171.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
 <text x="1149.8" y="215.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_goal/{left,right}</text>
 <text x="1149.8" y="228.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">PoseStamped</text>
-<rect x="1464.7" y="100.1" width="148.6" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1539.0" y="115.1" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_goal_status</text>
-<text x="1539.0" y="128.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
-<rect x="1464.6" y="200.1" width="148.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1539.0" y="215.1" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/marker_follow_ee</text>
-<text x="1539.0" y="228.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
-<rect x="636.6" y="238.5" width="200.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="737.1" y="253.5" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_cmd_pose/{left,right}</text>
-<text x="737.1" y="266.5" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">PoseStamped</text>
+<rect x="1464.7" y="125.9" width="148.6" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1539.0" y="140.9" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_goal_status</text>
+<text x="1539.0" y="153.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
+<rect x="1464.6" y="225.9" width="148.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1539.0" y="240.9" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/marker_follow_ee</text>
+<text x="1539.0" y="253.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
+<rect x="636.6" y="243.0" width="200.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="737.1" y="258.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_cmd_pose/{left,right}</text>
+<text x="737.1" y="271.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">PoseStamped</text>
+<rect x="1097.4" y="250.0" width="104.7" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1149.8" y="265.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/box_lock</text>
+<text x="1149.8" y="278.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
+<rect x="667.7" y="293.0" width="138.8" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="737.1" y="308.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/box_lock/status</text>
+<text x="737.1" y="321.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
 <rect x="1081.7" y="100.0" width="136.1" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
 <text x="1149.8" y="115.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/arm_command</text>
 <text x="1149.8" y="128.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
 <rect x="1063.8" y="0.0" width="171.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
 <text x="1149.8" y="15.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/arm_command/cancel</text>
 <text x="1149.8" y="28.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
-<rect x="652.0" y="188.5" width="170.2" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="737.1" y="203.5" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/arm_command/status</text>
-<text x="737.1" y="216.5" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
+<rect x="652.0" y="193.0" width="170.2" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="737.1" y="208.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/arm_command/status</text>
+<text x="737.1" y="221.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
 <rect x="1078.6" y="50.0" width="142.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
 <text x="1149.8" y="65.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/save</text>
 <text x="1149.8" y="78.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
-<rect x="648.9" y="138.5" width="176.4" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="737.1" y="153.5" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/save/status</text>
-<text x="737.1" y="166.5" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
+<rect x="648.9" y="143.0" width="176.4" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="737.1" y="158.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/save/status</text>
+<text x="737.1" y="171.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
 <rect x="1079.1" y="150.0" width="141.4" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
 <text x="1149.8" y="165.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/goto</text>
 <text x="1149.8" y="178.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
-<rect x="1074.1" y="250.0" width="151.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1149.8" y="265.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/cancel</text>
-<text x="1149.8" y="278.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
-<rect x="1081.5" y="300.0" width="136.5" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1149.8" y="315.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/waist/yaw_rate</text>
-<text x="1149.8" y="328.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32</text>
-<rect x="1088.2" y="350.0" width="123.1" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1149.8" y="365.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/waist/center</text>
-<text x="1149.8" y="378.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
-<rect x="1452.1" y="150.1" width="173.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1539.0" y="165.1" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/workspace/{left,right}</text>
-<text x="1539.0" y="178.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Marker</text>
-<rect x="1059.1" y="400.0" width="181.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1149.8" y="415.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_action/{left,right}</text>
-<text x="1149.8" y="428.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
-<rect x="1866.7" y="207.3" width="175.8" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1954.6" y="222.3" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_state/{left,right}</text>
-<text x="1954.6" y="235.3" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32MultiArray</text>
-<rect x="1451.0" y="250.1" width="176.0" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1539.0" y="265.1" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/finger_goal/{left,right}</text>
-<text x="1539.0" y="278.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32MultiArray</text>
-<rect x="1482.4" y="300.1" width="113.1" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1539.0" y="315.1" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_cmd</text>
-<text x="1539.0" y="328.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
-<rect x="1893.5" y="257.3" width="122.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
-<text x="1954.6" y="272.3" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_status</text>
-<text x="1954.6" y="285.3" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
-<rect x="2088.5" y="197.1" width="151.5" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
-<text x="2164.3" y="210.1" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
-<text x="2164.3" y="222.5" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/arm_sdk</text>
-<text x="2164.3" y="235.5" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowCmd_ (Arme, Taille)</text>
-<rect x="2103.7" y="257.5" width="121.3" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
-<text x="2164.3" y="270.5" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
-<text x="2164.3" y="282.9" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/inspire/cmd</text>
-<text x="2164.3" y="295.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowCmd_ (Finger)</text>
-<rect x="2496.1" y="255.1" width="126.6" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
-<text x="2559.5" y="268.1" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
-<text x="2559.5" y="280.5" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/inspire/state</text>
-<text x="2559.5" y="293.5" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowState_ (Finger)</text>
+<rect x="1074.1" y="300.0" width="151.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1149.8" y="315.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/pose_store/cancel</text>
+<text x="1149.8" y="328.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
+<rect x="1081.5" y="350.0" width="136.5" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1149.8" y="365.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/waist/yaw_rate</text>
+<text x="1149.8" y="378.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32</text>
+<rect x="1088.2" y="400.0" width="123.1" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1149.8" y="415.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/waist/center</text>
+<text x="1149.8" y="428.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Bool</text>
+<rect x="1452.1" y="175.9" width="173.9" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1539.0" y="190.9" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/workspace/{left,right}</text>
+<text x="1539.0" y="203.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Marker</text>
+<rect x="1059.1" y="450.0" width="181.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1149.8" y="465.0" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_action/{left,right}</text>
+<text x="1149.8" y="478.0" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String</text>
+<rect x="1866.7" y="236.4" width="175.8" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1954.6" y="251.4" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_state/{left,right}</text>
+<text x="1954.6" y="264.4" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32MultiArray</text>
+<rect x="1451.0" y="275.9" width="176.0" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1539.0" y="290.9" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/finger_goal/{left,right}</text>
+<text x="1539.0" y="303.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">Float32MultiArray</text>
+<rect x="1482.4" y="325.9" width="113.1" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1539.0" y="340.9" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_cmd</text>
+<text x="1539.0" y="353.9" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
+<rect x="1893.5" y="286.4" width="122.3" height="36.0" fill="#ffffff" stroke="#666666" stroke-width="0.9"/>
+<text x="1954.6" y="301.4" font-size="10" fill="#1e1e1e" text-anchor="middle">/g1pilot/hand_status</text>
+<text x="1954.6" y="314.4" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">String (JSON)</text>
+<rect x="2088.5" y="227.3" width="151.5" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
+<text x="2164.3" y="240.3" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
+<text x="2164.3" y="252.7" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/arm_sdk</text>
+<text x="2164.3" y="265.7" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowCmd_ (Arme, Taille)</text>
+<rect x="2103.7" y="287.7" width="121.3" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
+<text x="2164.3" y="300.7" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
+<text x="2164.3" y="313.1" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/inspire/cmd</text>
+<text x="2164.3" y="326.1" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowCmd_ (Finger)</text>
+<rect x="2496.1" y="286.2" width="126.6" height="46.4" fill="#f2f2f2" stroke="#666666" stroke-width="0.9"/>
+<text x="2559.5" y="299.2" font-size="8" fill="#777777" text-anchor="middle">Unitree-DDS</text>
+<text x="2559.5" y="311.6" font-size="10" fill="#1e1e1e" text-anchor="middle">rt/inspire/state</text>
+<text x="2559.5" y="324.6" font-size="10" font-weight="bold" fill="#1e1e1e" text-anchor="middle">LowState_ (Finger)</text>
 </g>
 </svg>
