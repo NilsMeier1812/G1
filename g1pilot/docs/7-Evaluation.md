@@ -19,6 +19,7 @@ lesend: sie senden dort keine Befehle an den Roboter.
 | **V11** Neue Aufgabe ohne Codeänderung | `protokoll.py v11 --git-basis <commit>` | Sim und realer G1 | [77-A](77-A-Protokolle.md) |
 | Erweiterbarkeit (Beispielprojekt) | `beispiele/arm_winken/` | Sim und realer G1 | [75-A](75-A-Erweiterungsbeispiel.md) |
 | alle Daten sichern | `eval_paket.py` | Host oder Container | unten |
+| V4 + V8 (Attrappe) unbeaufsichtigt nacheinander | `bash tools/eval/mittag.sh` | Host (startet und beendet die Sim selbst) | Kopf des Skripts |
 
 ## Gemeinsam für alle Werkzeuge
 
