@@ -20,7 +20,7 @@ Faelle (--faelle, Standard alle passenden):
   nothalt_topic    NOT-HALT als Bool auf /g1pilot/emergency_stop -- so senden
                    ihn die Demo-GUI (Knopf) und das Handy (ueber die GUI).
   nothalt_ps       PS-Taste: Joy-Nachricht an ps4_arm_teleop (/g1pilot/ps4/joy).
-  vollnotaus       R1+L1+PS gehalten (2 s): brutto ab Druck, netto = brutto -
+  vollnotaus       R1+L1+PS gehalten (1,5 s): brutto ab Druck, netto = brutto -
                    Haltezeit; zusaetzlich Zeit bis /g1pilot/full_emergency_stop
                    und (Attrappe) bis die Taille schlaff ist.
   ausfall_joy      Joy-Strom reisst waehrend eines Jogs ab (Funk/Akku):
@@ -641,7 +641,7 @@ def main(argv=None):
     ap.add_argument("--domain", type=int, default=int(os.getenv("G1_EVAL_DOMAIN", "87")),
                     help="ROS_DOMAIN_ID der Attrappe (abgeschottet, nur localhost)")
     ap.add_argument("--interface", default=os.getenv("ROBOT_INTERFACE", "lo"))
-    ap.add_argument("--vollnotaus-halten", type=float, default=2.0,
+    ap.add_argument("--vollnotaus-halten", type=float, default=1.5,
                     help="Haltezeit R1+L1+PS laut ps4_arm_teleop (full_estop_hold_s)")
     ap.add_argument("--jog-dauer", type=float, default=1.0, help="Bewegung vor dem Ausfall [s]")
     ap.add_argument("--ziel-tempo", type=float, default=0.10, help="Tempo des Ziel-Stroms [m/s]")

@@ -20,7 +20,7 @@ werden Median, 95-%-Wert und Maximum (plus volle Verteilung).
 |---|---|---|
 | `nothalt_topic` | Bool auf `/g1pilot/emergency_stop` (so senden Demo-GUI-Knopf und Handy) | erstes Slack-Kommando |
 | `nothalt_ps` | Joy-Nachricht mit PS-Taste an `ps4_arm_teleop` | erstes Slack-Kommando |
-| `vollnotaus` | R1 + L1 + PS gehalten (2 s) | erstes Slack-Kommando (der PS-Druck löst schon den normalen NOT-HALT aus), Zeit bis `/g1pilot/full_emergency_stop`, Zeit bis die Taille schlaff ist; netto = minus Haltezeit |
+| `vollnotaus` | R1 + L1 + PS gehalten (1,5 s) | erstes Slack-Kommando (der PS-Druck löst schon den normalen NOT-HALT aus), Zeit bis `/g1pilot/full_emergency_stop`, Zeit bis die Taille schlaff ist; netto = minus Haltezeit |
 | `ausfall_joy` | Joy-Strom reißt während eines Jogs ab | Halt |
 | `ausfall_ziel` | Strom von Hand-Zielen (`/g1pilot/hand_goal`) reißt ab | Halt |
 | `ausfall_zustand` | nur Attrappe: `rt/lowstate` liefert während einer geplanten Fahrt nichts Neues | Halt (oder keiner) |
