@@ -647,7 +647,7 @@ def test_waist_estop_passive_then_start_reengages(ac_module):
     (Arme bleiben schlaff)."""
     _reset_robot()
     node = _make_node(ac_module, waist_engage_s=1.0, waist_max_vel=0.3,
-                      estop_waist_hold=False)
+                      estop_waist_hold=False, estop_ack_return_arms=False)
     try:
         node._arms_controlled_callback(_bool(True))
         _run(node, 2.4)
@@ -1510,13 +1510,14 @@ def test_gate_lets_arms_out_of_existing_self_collision(ac_module):
         _close(node)
 
 
-def test_arms_move_after_estop_with_hands_at_hip(ac_module):
+@pytest.mark.parametrize("ack_return", [False, True])
+def test_arms_move_after_estop_with_hands_at_hip(ac_module, ack_return):
     """Regression (Nothalt-Studie 2026-12-04): NOT-HALT, Arme sacken an die
     Huefte, START + ENABLE uebernimmt diese Messung -> danach muss eine Fahrt
     (Pose/arm_command) wieder ankommen statt am Gate haengenzubleiben."""
     from std_msgs.msg import String
     _reset_robot()
-    node = _make_node(ac_module)
+    node = _make_node(ac_module, estop_ack_return_arms=ack_return)
     status = []
     orig = node._publish_cmd_status
     node._publish_cmd_status = lambda state, **kw: (status.append(state), orig(state, **kw))
@@ -1539,5 +1540,64 @@ def test_arms_move_after_estop_with_hands_at_hip(ac_module):
         assert _run(node, 20.0, until=lambda: "reached" in status or "failed" in status)
         assert "reached" in status and "failed" not in status, status
         assert float(np.max(np.abs(node._last_q_target - goal))) < 0.03
+    finally:
+        _close(node)
+
+
+def test_start_after_estop_returns_arms_to_onboard(ac_module):
+    """Regression (Nothalt-Studie 2026-12-04, real): nach NOT-HALT + START
+    blieben die Arme schlaff mit arm_sdk-Gewicht 1 -- bei Preparation/Walk
+    konnte der Onboard-Regler sie nicht in die Grundhaltung bringen (baumelnd,
+    verdreht hinter dem Koerper, Spruenge). Jetzt: START uebernimmt an der
+    Messung (kein Sprung), faehrt geplant in die Onboard-Pose und rampt das
+    Gewicht erst DORT auf 0."""
+    _reset_robot()
+    node = _make_node(ac_module)
+    try:
+        _wait_planner(node)
+        _enable_and_raise(ac_module, node)
+        node._on_emergency_stop(_bool(True))
+        _run(node, 0.2)
+        q_in = _hanging_in_collision(node)
+        for k, j in enumerate(ARM_IDX):           # Arme sind abgesackt
+            ROBOT.state.motor_state[j].q = float(q_in[k])
+        _run(node, 0.2)
+        assert ROBOT.writes[-1][0] == 1.0 and float(np.max(ROBOT.writes[-1][2])) == 0.0
+        ROBOT.writes.clear()
+        node._on_start(_bool(True))
+        assert not node.estop_active and not node._arm_slack
+        assert node._releasing, "START muss die Rueckgabe an den Onboard-Regler starten"
+        assert float(np.max(np.abs(node._last_q_target - q_in))) < 1e-6, \
+            "Uebernahme an der Messung (kein Sprung)"
+        assert _run(node, 30.0, until=lambda: node._weight_state == "off")
+        assert not node.arms_enabled and not node._releasing and not node._arm_slack
+        ws = ROBOT.writes
+        assert float(np.max(np.abs(ws[0][1] - q_in))) < 0.02, "erstes Kommando an der Messung"
+        assert _max_step(ws) < 1.5 * 0.1, "kein Kommando-Sprung"
+        first_ramp = next(i for i, (w, _, _) in enumerate(ws) if w < 0.999)
+        assert float(np.max(np.abs(ws[first_ramp][1] - ONBOARD))) <= 0.06, \
+            "Gewicht faellt erst in der Onboard-Pose"
+        assert ws[-1][0] == 0.0
+        assert float(np.max(np.abs(ROBOT.measured() - ONBOARD))) < 0.07
+        # Danach kein Slack-Senden mehr (Onboard-Regler fuehrt die Arme).
+        n = len(ws)
+        _run(node, 0.3)
+        assert len(ROBOT.writes) == n
+    finally:
+        _close(node)
+
+
+def test_start_after_estop_keeps_slack_when_disabled(ac_module):
+    """estop_ack_return_arms=false: altes Verhalten, Arme schlaff bis ENABLE."""
+    _reset_robot()
+    node = _make_node(ac_module, estop_ack_return_arms=False)
+    try:
+        _enable_and_raise(ac_module, node)
+        node._on_emergency_stop(_bool(True))
+        _run(node, 0.2)
+        node._on_start(_bool(True))
+        _run(node, 0.3)
+        assert node._arm_slack and not node.arms_enabled and not node._releasing
+        assert ROBOT.writes[-1][0] == 1.0 and float(np.max(ROBOT.writes[-1][2])) == 0.0
     finally:
         _close(node)

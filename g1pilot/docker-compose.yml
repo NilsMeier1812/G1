@@ -233,6 +233,9 @@ services:
       # NOT-HALT: Taille bleibt gehalten, Beine nur StopMove (kein Damp).
       # Alt-Verhalten: G1_ESTOP_WAIST_HOLD=false und/oder G1_ESTOP_DAMP_LEGS=1.
       - G1_ESTOP_WAIST_HOLD=${G1_ESTOP_WAIST_HOLD:-true}
+      # START nach NOT-HALT: Arme fahren geplant in die Grundhaltung und gehen an
+      # den Onboard-Regler (0 = alt: schlaff bis GREIFEN).
+      - G1_ESTOP_ACK_RETURN_ARMS=${G1_ESTOP_ACK_RETURN_ARMS:-1}
       - G1_ESTOP_DAMP_LEGS=${G1_ESTOP_DAMP_LEGS:-0}
       # LAUFEN: Arme bleiben in ihrer Pose (false) oder parken in der Lauf-Pose (true).
       - G1_WALK_PARK_ARMS=${G1_WALK_PARK_ARMS:-false}

@@ -232,6 +232,15 @@ class ArmController(Node):
         # schaltete die Taille kraftlos -> Oberkoerper kippte, der noch
         # balancierende Walker rannte hinterher. False = altes Verhalten.
         self.declare_parameter("estop_waist_hold", True)
+        # Quittieren (START) nach einem NOT-HALT (NUR REAL): True = die schlaffen
+        # Arme werden an der Messung uebernommen, fahren GEPLANT in die
+        # Onboard-Pose (wie bei DISABLE) und gehen dann mit der Gewichts-Rampe
+        # 1->0 an den Onboard-Regler zurueck. Nothalt-Studie 2026-12-04: blieben
+        # sie bis ENABLE schlaff (arm_sdk-Gewicht 1, kp 0), konnte der Onboard-
+        # Regler sie bei Preparation/Walk nicht posieren -- Arme baumelten,
+        # standen verdreht hinter dem Koerper, sprangen. False = altes Verhalten
+        # (schlaff bis ENABLE).
+        self.declare_parameter("estop_ack_return_arms", True)
         # Taille (Waist 12-14) halten, solange arm_sdk Gewicht hat (NUR REAL).
         # Das arm_sdk-Gewicht schaltet beim G1 Arme UND Taille vom Onboard-
         # Regler auf rt/arm_sdk um (Unitree-Beispiele kommandieren die Taille
@@ -594,6 +603,7 @@ class ArmController(Node):
         # Untergrenze [m] fuer das Herausfahren aus einer bestehenden
         # Selbstkollision (_self_escaping); None = keine laeuft.
         self._escape_floor = None
+        self._escape_pairs = set()
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -1817,18 +1827,34 @@ class ArmController(Node):
         Kollision" und wurde gehalten: Arme per Controller/Marker unbeweglich,
         geplante Fahrten (Posen, Lauf-Pose) standen bis zum Abbruch. Ein
         striktes "kein Paar tiefer" reichte nicht: beim Wegschieben gleitet
-        die Hand an der Huefte, einzelne Paare schwanken um ~0,2 mm."""
-        prev = self.ik_solver.hard_collision_depths(self._full_config_with_arms(q_prev))
+        die Hand an der Huefte, einzelne Paare schwanken um ~0,2 mm. Eine
+        geplante Bahn darf kurz frei werden und wieder an die Huefte streifen
+        (Planer-Trichter am Start), sonst blieb die Fahrt je nach Messung
+        haengen."""
+        full_prev = self._full_config_with_arms(q_prev)
+        prev = self.ik_solver.hard_collision_depths(full_prev)
         if not prev:
-            self._escape_floor = None
-            return False                 # bisher frei -> neu hinein: halten
+            # Kurz frei, dann wieder an die Huefte: nur auf einer GEPLANTEN Bahn
+            # (der Planer laesst Start/Ziel einen Trichter in der Huelle) und nur
+            # mit den Paaren/der Tiefe vom Hineingeraten. Jog/Marker: halten.
+            # Weit genug frei (ausserhalb der Marge) -> Grenze vergessen.
+            if self._escape_floor is None or not self._self_in_collision(full_prev):
+                self._escape_floor = None
+                return False
+            if not self._planned_motion_active:
+                return False
+            new = self.ik_solver.hard_collision_depths(full_new)
+            return all(k in self._escape_pairs and d >= self._escape_floor
+                       for k, d in new.items())
         if self._escape_floor is None:
             slack = max(0.0, float(self.get_parameter("gate_escape_slack").value))
             self._escape_floor = min(prev.values()) - slack
+            self._escape_pairs = set(prev)
             self.get_logger().warn(
                 f"Arme stecken in der Selbstkollisions-Huelle ({len(prev)} Paare, "
                 f"tiefste {-min(prev.values()) * 1000:.1f} mm, z. B. nach NOT-HALT an "
                 "der Huefte) -- Herausfahren erlaubt, tiefer hinein nicht.")
+        self._escape_pairs |= set(prev)
         new = self.ik_solver.hard_collision_depths(full_new)
         return all(k in prev and d >= self._escape_floor for k, d in new.items())
 
@@ -2001,18 +2027,52 @@ class ArmController(Node):
                                "Beine per Damp (loco_client). Quittieren: START.")
 
     def _on_start(self, msg: Bool):
-        """START (GUI) quittiert den E-Stop-Latch. Die Arme bleiben
-        schlaff (_arm_slack) und werden weiter gedaempft gehalten, bis ENABLE
-        MANIPULATION die Kontrolle bewusst zurueckholt -- NICHT an den
-        Onboard-Regler zurueckgeben (der wuerde sie posieren)."""
+        """START (GUI) quittiert den E-Stop-Latch. Real (estop_ack_return_arms):
+        die schlaffen Arme werden an der Messung uebernommen, fahren geplant in
+        die Onboard-Pose und gehen dann per Gewichts-Rampe an den Onboard-
+        Regler -- NIE schlagartig (Gewicht 0 bei schlaffen Armen liesse ihn sie
+        in seine Pose reissen). Sim bzw. estop_ack_return_arms=false: Arme
+        bleiben schlaff (_arm_slack), bis ENABLE MANIPULATION sie zurueckholt."""
         if msg.data and self.estop_active:
             self.estop_active = False
             # Taille wieder halten: arm_sdk hat weiter Gewicht 1, der Onboard-
             # Regler haelt sie also NICHT -- ohne das kippt der Oberkoerper,
             # sobald der Roboter wieder steht. Weich: ab Messung, kp-Rampe.
             self._waist_engage("START")
-            self.get_logger().info("E-Stop quittiert (START) -- Arme bleiben "
-                                   "gedaempft schlaff bis ENABLE MANIPULATION.")
+            if not self._estop_ack_return():
+                self.get_logger().info("E-Stop quittiert (START) -- Arme bleiben "
+                                       "gedaempft schlaff bis ENABLE MANIPULATION.")
+
+    def _estop_ack_return(self) -> bool:
+        """NUR REAL, nach dem Quittieren: schlaffe Arme sanft an den Onboard-
+        Regler zurueckgeben -- an der Messung uebernehmen (kein Sprung), geplant
+        in die Onboard-Pose fahren, dann Gewicht 1->0 (_start_release). Sonst
+        haelt arm_sdk sie mit Gewicht 1/kp 0 weiter schlaff, auch wenn der G1
+        danach in Preparation/Walk geht: der Onboard-Regler kann sie dann nicht
+        in seine Grundhaltung bringen. -> True, wenn die Rueckgabe laeuft."""
+        if (is_sim_mode() or not self.use_robot or not self._arm_slack or self.arms_enabled
+                or not bool(self.get_parameter("estop_ack_return_arms").value)):
+            return False
+        why = None
+        if self._onboard_q is None:
+            why = "Onboard-Armpose unbekannt"
+        elif not bool(self.get_parameter("release_to_onboard_pose").value) or float(
+                self.get_parameter("arm_weight_ramp_down_s").value) <= 0.0:
+            why = "Rueckgabe abgeschaltet (release_to_onboard_pose/Rampe)"
+        elif not self._waist_yaw_centered():
+            # Kein automatisches Zurueckdrehen der Huefte nach dem NOT-HALT.
+            why = "Huefte gedreht (erst GREIFEN + Mitte)"
+        if why is not None:
+            self.get_logger().warn(f"START: Arme bleiben schlaff bis ENABLE -- {why}.")
+            return False
+        self.get_logger().info("START: Arme werden an der Messung uebernommen und fahren "
+                               "geplant in die Grundhaltung des Onboard-Reglers, dann "
+                               "Uebergabe (Gewicht 1->0).")
+        self._arms_controlled_callback(Bool(data=True))
+        if not self.arms_enabled:
+            return False
+        self._arms_controlled_callback(Bool(data=False))
+        return True
 
     def _waist_engage(self, why: str) -> None:
         if getattr(self, "_waist", None) is None or not self._waist.passive:
