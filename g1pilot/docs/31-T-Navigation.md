@@ -157,6 +157,12 @@ Rest des Stacks erwartet: `/lidar_odometry/pose_fixed`
 der früheren LiDAR-Anbindung (MOLA/Livox, am 2026-10-30 entfernt) und ist
 geblieben, damit Planer und Follower unverändert bleiben.
 
+Beide gehen mit höchstens `max_rate_hz` (Standard 50 Hz) raus. Die Sim-Bridge
+sendet `rt/sportmodestate` im Lockstep einmal je Regelzyklus (50 Hz Sim-Zeit),
+ohne Lockstep mit 500 Hz. Bis 2026-12-04 wurde jede Nachricht 1:1 als `/tf`
+weitergereicht (~400 Hz), und jeder TF-Listener rechnete mit. Das lastete den
+Rechner aus und brachte die Sim in Zeitlupe.
+
 ### `joy_mux` / `joy_to_cmdvel`
 
 Siehe [13-T-Alter-Joystick.md](13-T-Alter-Joystick.md). Auf real

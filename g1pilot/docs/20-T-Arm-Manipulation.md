@@ -343,6 +343,13 @@ den **vorzeichenbehafteten Abstand** jeder Kugel zu jeder Box samt
 Gradient. `reachable()` sortiert Objekte aus, die ein Arm von der Schulter
 aus gar nicht erreichen kann (Arbeitsplatz-Szene: 44 Teile → 4-8).
 
+Der `arm_controller` holt für jedes Szenen-Update (`scene_bridge`, 10 Hz)
+einmal die TF `map → pelvis`, **ohne zu warten**. Fehlt `map` (Sim mit
+Umgebung, aber ohne Navigation), bleibt die Umgebung leer und alle 30 s kommt
+eine Warnung. Bis 2026-12-04 wartete der Callback je Update 0,2 s auf den
+Frame. Das blockierte den Regeltakt (250 → ~4 Hz): Posen dauerten bis zu 5x
+länger, der Controller-Jog lief Sekunden nach.
+
 Hand-Kugeln ignorieren **Greif-Objekte** (Klasse `grasp`, gewollt
 berührbar, ohne Unterscheidung nach Zielobjekt); Arm-Kugeln nicht.
 

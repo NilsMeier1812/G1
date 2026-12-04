@@ -232,7 +232,14 @@ class UnitreeSdk2Bridge:
         self.HighStateThread = RecurrentThread(
             interval=self.state_dt, target=self.PublishHighState, name="sim_highstate"
         )
-        self.HighStateThread.Start()
+        # Im Lockstep aendert sich die Basis-Pose nur einmal je Regelzyklus ->
+        # die Sim-Schleife publiziert rt/sportmodestate inline mit dem lowstate
+        # (50 Hz Sim-Zeit). Der freilaufende 500-Hz-Thread schickte dieselbe Pose
+        # ~10x je Zyklus; sim_localization machte daraus ~400 Hz /tf, an dem
+        # jeder TF-Listener (Navigation an) mitrechnete -> CPU voll, Sim in
+        # Zeitlupe (gemessen 2026-12-04: Echtzeitfaktor 0,15, Arm-Regler 4 Hz).
+        if not self.lockstep:
+            self.HighStateThread.Start()
 
         self.wireless_controller = unitree_go_msg_dds__WirelessController_()
         self.wireless_controller_puber = ChannelPublisher(

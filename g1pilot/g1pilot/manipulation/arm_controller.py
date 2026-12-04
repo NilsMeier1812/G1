@@ -2602,7 +2602,7 @@ class ArmController(Node):
         Update in den IK-World-Frame (self.frame, Default 'pelvis') transformieren
         und ins Kugelmodell (Gate) bzw. an den Planer geben. Nur EIN TF-Lookup
         pro Update (nicht pro Marker) -- alle Marker teilen sich denselben
-        Quell-Frame, do_transform_pose_stamped() je Marker ist reine Pose-Arithmetik,
+        Quell-Frame, je Marker nur noch ein SE3-Produkt (_se3_from_quat_pos),
         keine erneute TF-Baum-Abfrage."""
         add_markers = [m for m in msg.markers
                        if m.action == Marker.ADD and sm.is_collision_marker(m)]
@@ -2610,31 +2610,43 @@ class ArmController(Node):
             self._set_environment([])
             return
         frame_id = add_markers[0].header.frame_id or "map"
+        # NICHT auf TF warten: der Callback laeuft im selben Executor wie
+        # main_loop. Mit timeout 0.2 s blockierte jedes Update ohne 'map'-Frame
+        # (Sim mit Umgebung, aber ohne Navigation) den Regeltakt -- bei 10 Hz
+        # scene_bridge sank der Arm-Regler von 250 auf ~4 Hz (Posen 5x langsamer,
+        # Controller-Jog mit Sekunden Nachlauf, gemessen 2026-12-04). Die
+        # Szene kommt ohnehin alle 0,1 s neu -> fehlt der Frame, einfach das
+        # naechste Update nehmen.
         try:
-            tf = self.tf_buffer.lookup_transform(
-                self.frame, frame_id, Time(), timeout=Duration(seconds=0.2))
+            tf = self.tf_buffer.lookup_transform(self.frame, frame_id, Time())
         except Exception as e:
             self.get_logger().warn(
-                f"[scene] TF {frame_id}->{self.frame} fehlgeschlagen: {e} -- "
-                f"Umgebungs-Objekte fuer dieses Update uebersprungen.")
+                f"[scene] TF {frame_id}->{self.frame} fehlt: {e} -- Umgebungs-Objekte "
+                f"bleiben unberuecksichtigt, bis der Frame da ist (Sim: Navigation an?).",
+                throttle_duration_sec=30.0)
             return
 
+        # Transform EINMAL als SE3, je Marker nur noch SE3-Produkt (C++).
+        # do_transform_pose_stamped() je Marker (reines Python, Affin-Matrizen
+        # bauen/zerlegen) kostete bei ~130 Markern x 10 Hz rund die Haelfte
+        # des Regeltakts (py-spy 2026-12-04, Szene A5 mit Navigation).
+        tr, rq = tf.transform.translation, tf.transform.rotation
+        T = _se3_from_quat_pos((rq.w, rq.x, rq.y, rq.z), (tr.x, tr.y, tr.z))
         objects = []
         for marker in add_markers:
             try:
-                ps = PoseStamped()
-                ps.header = marker.header
-                ps.pose = marker.pose
-                ps_t = do_transform_pose_stamped(ps, tf)
+                o, p = marker.pose.orientation, marker.pose.position
+                M = T * _se3_from_quat_pos((o.w, o.x, o.y, o.z), (p.x, p.y, p.z))
+                q = pin.Quaternion(M.rotation)
+                t = M.translation
                 half = sm.local_half_extents_from_marker(marker)
                 name, _ = sm.decode_text(marker.text)
-                o, p = ps_t.pose.orientation, ps_t.pose.position
                 objects.append({
                     "name": name or f"marker_{marker.ns}_{marker.id}",
                     "cls": sm.class_from_ns(marker.ns),
                     "half_extents": half,
-                    "pos": [p.x, p.y, p.z],
-                    "quat": [o.w, o.x, o.y, o.z],
+                    "pos": [float(t[0]), float(t[1]), float(t[2])],
+                    "quat": [float(q.w), float(q.x), float(q.y), float(q.z)],
                 })
             except Exception as e:
                 self.get_logger().warn(f"[scene] Marker uebersprungen: {e}")
@@ -4157,6 +4169,17 @@ class ArmController(Node):
             for idx, joint_idx in enumerate(RIGHT_JOINT_INDICES_LIST):
                 js.position[joint_idx] = float(q_smooth[7 + idx])
             self.joint_pub.publish(js)
+
+
+def _se3_from_quat_pos(wxyz, xyz) -> SE3:
+    """SE3 aus Quaternion (w, x, y, z) + Position. Nicht normierte Quaternionen
+    werden normiert (wie tf2), eine Null-Quaternion gilt als Identitaet."""
+    w, x, y, z = (float(v) for v in wxyz)
+    n = math.sqrt(w * w + x * x + y * y + z * z)
+    if n < 1e-12:
+        w, x, y, z, n = 1.0, 0.0, 0.0, 0.0, 1.0
+    R = pin.Quaternion(w / n, x / n, y / n, z / n).matrix()
+    return SE3(R, np.array([float(v) for v in xyz]))
 
 
 def _raise_keyboard_interrupt(signum, frame):
