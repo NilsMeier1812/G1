@@ -1601,3 +1601,22 @@ def test_start_after_estop_keeps_slack_when_disabled(ac_module):
         assert ROBOT.writes[-1][0] == 1.0 and float(np.max(ROBOT.writes[-1][2])) == 0.0
     finally:
         _close(node)
+
+
+def test_bringup_real_include_arguments_are_strings():
+    """Regression 2026-12-04: ein bool in launch_arguments (_env_bool direkt)
+    brach bringup_real beim Start ab ('bool' object is not iterable).
+    IncludeLaunchDescription braucht Text -- 'true'/'false' uebergeben."""
+    import ast
+    src = open(os.path.join(PKG, "launch", "bringup_real.launch.py")).read()
+    bad = []
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.keyword) and node.arg == "launch_arguments":
+            for sub in ast.walk(node.value):
+                if not isinstance(sub, ast.Dict):
+                    continue
+                for k, v in zip(sub.keys, sub.values):
+                    if (isinstance(v, ast.Call) and getattr(v.func, "id", "") == "_env_bool") or (
+                            isinstance(v, ast.Constant) and isinstance(v.value, bool)):
+                        bad.append(getattr(k, "value", "?"))
+    assert bad == [], f"bool statt Text in launch_arguments: {bad}"
