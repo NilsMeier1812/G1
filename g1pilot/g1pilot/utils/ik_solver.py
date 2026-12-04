@@ -344,6 +344,29 @@ class G1IKSolver:
         return bool(pin.computeCollisions(
             self.model, data, self.collision_model, cdata, q, True))
 
+    def hard_collision_depths(self, current_all) -> dict:
+        """Gate-Paare, die sich in current_all (29 DOF, ROS-Reihenfolge) HART
+        durchdringen -> {Paar-Index: Abstand [m]} (negativ = Eindringtiefe der
+        Huellen). Leer = keine Durchdringung (oder Gate nicht verfuegbar).
+
+        Fuer das Herausfahren aus einer schon bestehenden Durchdringung (z. B.
+        nach NOT-HALT: die schlaffen Arme liegen an der Huefte), Regel in
+        ArmController._self_escaping. Teuer (Abstaende), daher nur rufen, wenn
+        der harte Check anschlaegt."""
+        if not self._gate_ready:
+            return {}
+        q = pin.neutral(self.model)
+        for jid_idx, ros_name in enumerate(self._ros_joint_names):
+            if ros_name in self._name_to_q_index:
+                q[self._name_to_q_index[ros_name]] = float(current_all[jid_idx])
+        cm, data, cdata = self.collision_model, self._gate_data, self._gate_cdata_hard
+        pin.computeCollisions(self.model, data, cm, cdata, q, False)
+        out = {}
+        for k in range(len(cm.collisionPairs)):
+            if cdata.collisionResults[k].isCollision():
+                out[k] = float(pin.computeDistance(cm, cdata, k).min_distance)
+        return out
+
 
 
     # --------------------------------------------------------

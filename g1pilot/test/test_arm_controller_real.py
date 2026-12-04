@@ -647,7 +647,7 @@ def test_waist_estop_passive_then_start_reengages(ac_module):
     (Arme bleiben schlaff)."""
     _reset_robot()
     node = _make_node(ac_module, waist_engage_s=1.0, waist_max_vel=0.3,
-                      estop_waist_hold=False)
+                      estop_waist_hold=False, estop_ack_return_arms=False)
     try:
         node._arms_controlled_callback(_bool(True))
         _run(node, 2.4)
@@ -1444,5 +1444,160 @@ def test_waist_mode_onboard_estop_freezes_where_it_is(ac_module):
         w, q, kp, kd = ROBOT.waist_writes[-1]
         assert np.allclose(q, pol, atol=1e-6), "Taille springt nicht zur 0"
         assert float(np.min(kp)) > 0.0 and not node._waist.passive
+    finally:
+        _close(node)
+
+
+# ── NOT-HALT: schlaffe Arme an der Huefte (Nothalt-Studie, Nils 2026-12-04) ──
+# Gemessen in der Sim nach NOT-HALT: Arme haengen, Haende liegen an der Huefte.
+HANG = np.array([0.182, 0.078, 0.013, 1.112, 0.0, 0.029, 0.002,
+                 0.193, -0.077, -0.009, 1.044, -0.008, 0.102, -0.001])
+
+
+def _roll_in(q, rad):
+    """Beide Schulter-Rollgelenke um rad zum Koerper hin (links -, rechts +)."""
+    q = np.array(q, dtype=float)
+    q[1] -= rad
+    q[8] += rad
+    return q
+
+
+def _hanging_in_collision(node):
+    """Haengende Arme, Haende gerade so an der Huefte: harte Durchdringung der
+    Gate-Huellen (wie nach NOT-HALT gemessen)."""
+    for rad in np.arange(0.0, 0.3, 0.01):
+        q = _roll_in(HANG, rad)
+        if node.ik_solver.hard_collision_depths(node._full_config_with_arms(q)):
+            return q
+    pytest.fail("keine haengende Stellung mit Huefte-Kontakt gefunden")
+
+
+def test_gate_lets_arms_out_of_existing_self_collision(ac_module):
+    """Kollisions-Gate: aus einer SCHON bestehenden harten Selbstkollision darf
+    der Arm heraus (und daran entlang), aber nicht tiefer hinein; aus freier
+    Stellung hinein bleibt gesperrt wie bisher."""
+    _reset_robot()
+    node = _make_node(ac_module)
+    try:
+        q_in = _hanging_in_collision(node)
+        q_out = _roll_in(q_in, -0.004)          # ein Regeltakt vom Koerper weg
+        q_deeper = _roll_in(q_in, 0.03)
+        assert node._self_in_collision(node._full_config_with_arms(q_out), hard=True), \
+            "Testannahme: der erste Schritt heraus steckt noch in der Huelle"
+        assert np.allclose(node._apply_collision_gate(q_in, q_out), q_out), \
+            "Herausfahren aus der Huefte gesperrt (Bug: Arme nach NOT-HALT unbeweglich)"
+        assert np.allclose(node._apply_collision_gate(q_in, q_deeper), q_in), \
+            "tiefer hinein muss gesperrt bleiben"
+        # Hineinkriechen in kleinen Schritten: die Grenze bleibt fest.
+        q, held = q_in, False
+        for _ in range(200):
+            q_next = _roll_in(q, 0.002)
+            q_gate = node._apply_collision_gate(q, q_next)
+            if np.allclose(q_gate, q):
+                held = True
+                break
+            q = q_gate
+        assert held, "schrittweises Hineinkriechen nicht gestoppt"
+        depth0 = min(node.ik_solver.hard_collision_depths(node._full_config_with_arms(q_in)).values())
+        depth = min(node.ik_solver.hard_collision_depths(node._full_config_with_arms(q)).values())
+        slack = float(node.get_parameter("gate_escape_slack").value)
+        assert depth >= depth0 - slack - 1e-9
+        # Frei -> hinein: wie bisher gesperrt.
+        q_free = _roll_in(q_in, -0.15)
+        assert not node.ik_solver.hard_collision_depths(node._full_config_with_arms(q_free))
+        assert np.allclose(node._apply_collision_gate(q_free, q_in), q_free)
+    finally:
+        _close(node)
+
+
+@pytest.mark.parametrize("ack_return", [False, True])
+def test_arms_move_after_estop_with_hands_at_hip(ac_module, ack_return):
+    """Regression (Nothalt-Studie 2026-12-04): NOT-HALT, Arme sacken an die
+    Huefte, START + ENABLE uebernimmt diese Messung -> danach muss eine Fahrt
+    (Pose/arm_command) wieder ankommen statt am Gate haengenzubleiben."""
+    from std_msgs.msg import String
+    _reset_robot()
+    node = _make_node(ac_module, estop_ack_return_arms=ack_return)
+    status = []
+    orig = node._publish_cmd_status
+    node._publish_cmd_status = lambda state, **kw: (status.append(state), orig(state, **kw))
+    try:
+        _enable_and_raise(ac_module, node)
+        node._on_emergency_stop(_bool(True))
+        _run(node, 0.2)
+        q_in = _hanging_in_collision(node)
+        for k, j in enumerate(ARM_IDX):           # Arme sind abgesackt
+            ROBOT.state.motor_state[j].q = float(q_in[k])
+        _run(node, 0.2)
+        node._on_start(_bool(True))
+        node._arms_controlled_callback(_bool(True))
+        assert float(np.max(np.abs(node._last_q_target - q_in))) < 1e-6
+        _run(node, 2.4)
+        status.clear()
+        node._on_arm_command(String(data=json.dumps({"id": "nach_nothalt", "type": "joints",
+                                                     **RAISED})))
+        goal = np.array(RAISED["left"] + RAISED["right"])
+        assert _run(node, 20.0, until=lambda: "reached" in status or "failed" in status)
+        assert "reached" in status and "failed" not in status, status
+        assert float(np.max(np.abs(node._last_q_target - goal))) < 0.03
+    finally:
+        _close(node)
+
+
+def test_start_after_estop_returns_arms_to_onboard(ac_module):
+    """Regression (Nothalt-Studie 2026-12-04, real): nach NOT-HALT + START
+    blieben die Arme schlaff mit arm_sdk-Gewicht 1 -- bei Preparation/Walk
+    konnte der Onboard-Regler sie nicht in die Grundhaltung bringen (baumelnd,
+    verdreht hinter dem Koerper, Spruenge). Jetzt: START uebernimmt an der
+    Messung (kein Sprung), faehrt geplant in die Onboard-Pose und rampt das
+    Gewicht erst DORT auf 0."""
+    _reset_robot()
+    node = _make_node(ac_module)
+    try:
+        _wait_planner(node)
+        _enable_and_raise(ac_module, node)
+        node._on_emergency_stop(_bool(True))
+        _run(node, 0.2)
+        q_in = _hanging_in_collision(node)
+        for k, j in enumerate(ARM_IDX):           # Arme sind abgesackt
+            ROBOT.state.motor_state[j].q = float(q_in[k])
+        _run(node, 0.2)
+        assert ROBOT.writes[-1][0] == 1.0 and float(np.max(ROBOT.writes[-1][2])) == 0.0
+        ROBOT.writes.clear()
+        node._on_start(_bool(True))
+        assert not node.estop_active and not node._arm_slack
+        assert node._releasing, "START muss die Rueckgabe an den Onboard-Regler starten"
+        assert float(np.max(np.abs(node._last_q_target - q_in))) < 1e-6, \
+            "Uebernahme an der Messung (kein Sprung)"
+        assert _run(node, 30.0, until=lambda: node._weight_state == "off")
+        assert not node.arms_enabled and not node._releasing and not node._arm_slack
+        ws = ROBOT.writes
+        assert float(np.max(np.abs(ws[0][1] - q_in))) < 0.02, "erstes Kommando an der Messung"
+        assert _max_step(ws) < 1.5 * 0.1, "kein Kommando-Sprung"
+        first_ramp = next(i for i, (w, _, _) in enumerate(ws) if w < 0.999)
+        assert float(np.max(np.abs(ws[first_ramp][1] - ONBOARD))) <= 0.06, \
+            "Gewicht faellt erst in der Onboard-Pose"
+        assert ws[-1][0] == 0.0
+        assert float(np.max(np.abs(ROBOT.measured() - ONBOARD))) < 0.07
+        # Danach kein Slack-Senden mehr (Onboard-Regler fuehrt die Arme).
+        n = len(ws)
+        _run(node, 0.3)
+        assert len(ROBOT.writes) == n
+    finally:
+        _close(node)
+
+
+def test_start_after_estop_keeps_slack_when_disabled(ac_module):
+    """estop_ack_return_arms=false: altes Verhalten, Arme schlaff bis ENABLE."""
+    _reset_robot()
+    node = _make_node(ac_module, estop_ack_return_arms=False)
+    try:
+        _enable_and_raise(ac_module, node)
+        node._on_emergency_stop(_bool(True))
+        _run(node, 0.2)
+        node._on_start(_bool(True))
+        _run(node, 0.3)
+        assert node._arm_slack and not node.arms_enabled and not node._releasing
+        assert ROBOT.writes[-1][0] == 1.0 and float(np.max(ROBOT.writes[-1][2])) == 0.0
     finally:
         _close(node)

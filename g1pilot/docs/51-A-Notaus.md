@@ -50,9 +50,26 @@ Nach einem NOT-HALT ist alles gesperrt, bis quittiert wird:
 | Handy | **Start** (mit Recht »Bedienen«) | **Start** |
 | Controller | geht nicht, absichtlich | geht nicht, absichtlich |
 
-Danach bleiben die Arme schlaff, bis man sie bewusst wieder übernimmt
-(GREIFEN, Controller **R2**). Stand der
-G1 vorher im Walk-Modus, bleibt er darin (kein Sprung nach FSM 4).
+**Echter G1:** Beim Quittieren werden die schlaffen Arme an ihrer
+gemessenen Stellung übernommen (kein Sprung), fahren geplant in die
+Grundhaltung des Onboard-Reglers und gehen dann weich (Gewicht 1→0, 2 s) an
+ihn zurück. Danach stehen sie bei Preparation und Walk wie nach dem
+Einschalten. Vorher blieben sie bis GREIFEN schlaff: der Onboard-Regler konnte
+sie bei Preparation/Walk nicht posieren (Arme baumelten, standen verdreht
+hinter dem Körper, sprangen). GREIFEN oder **R2** während der Rückfahrt hält
+die Arme sofort dort. Ist die Hüfte gedreht, bleiben die Arme schlaff (kein
+automatisches Zurückdrehen); dann GREIFEN und Hüfte zur Mitte.
+`G1_ESTOP_ACK_RETURN_ARMS=0` schaltet zurück auf das alte Verhalten.
+
+**Sim:** die Arme bleiben schlaff, bis ein Modus gewählt wird (GREIFEN,
+Controller **R2**). Stand der G1 vorher im Walk-Modus oder in Preparation,
+bleibt er darin (kein Sprung nach FSM 4, Damp ist nicht nötig).
+
+Der Controller vergisst beim NOT-HALT seinen Modus (wie die Demo-GUI):
+nach dem Quittieren ist das erste **L2** (GEHEN) bzw. **R2** (GREIFEN) wieder
+ein voller Moduswechsel, die GUI folgt. Liegen die schlaffen Hände an der
+Hüfte, lassen sie sich nach dem Übernehmen wieder bewegen, nur nicht weiter
+in den Körper hinein ([20-T-Arm-Manipulation.md](20-T-Arm-Manipulation.md#laufzeit-gate-_apply_collision_gate)).
 
 Nach dem **Voll-Notaus** quittiert »Start« nur; der G1 bleibt in Damp.
 Aufstehen: Startleiste **Preparation**, dann **Walk**.
@@ -90,6 +107,7 @@ auswendig lernen.
 |---|---|
 | `G1_ESTOP_DAMP_LEGS=1` | NOT-HALT schickt zusätzlich `Damp` an die Beine (vor 2026-10-15 Standard); Sim: NOT-HALT wieder DAMP wie vor 2026-12-03 |
 | `G1_ESTOP_WAIST_HOLD=false` | Taille beim NOT-HALT schlaff statt gehalten |
+| `G1_ESTOP_ACK_RETURN_ARMS=0` | Arme nach dem Quittieren schlaff bis GREIFEN (alt) statt Rückgabe an den Onboard-Regler |
 | `G1_PS4_PS_ESTOP=0` | PS am Controller nur Stopp wie Kreuz, kein NOT-HALT |
 | `G1_XBOX_PS_BUTTON=view` | NOT-HALT am Xbox-Controller auf View statt Xbox-Taste |
 | `G1_PHONE_VIEW_ESTOP=0` | Handys im Modus »Ansicht« dürfen keinen NOT-HALT |

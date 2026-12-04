@@ -91,6 +91,8 @@ CATALOG = {
         "WALK: real bleiben die Arme exakt in ihrer Stellung (laufende Fahrt endet)",
     ("g1pilot/manipulation/arm_controller.py", "ArmController._report_walk_ready_onboard"):
         "WALK ohne Arm-Uebernahme: real sofort walk_ready, Sim nicht (Bridge haelt Null-Pose)",
+    ("g1pilot/manipulation/arm_controller.py", "ArmController._estop_ack_return"):
+        "Nur real: START nach NOT-HALT gibt die schlaffen Arme geplant an den Onboard-Regler zurueck",
     ("g1pilot/manipulation/arm_controller.py", "ArmController._sim_auto_enable_arms"):
         "Nur Sim: Arme automatisch uebernehmen, wenn WALK/POSE ANFAHREN sie braucht",
     ("g1pilot/teleoperation/ps4_arm_teleop.py", "main.Ps4ArmTeleop.__init__"):
