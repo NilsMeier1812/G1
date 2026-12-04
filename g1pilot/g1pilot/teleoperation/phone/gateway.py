@@ -121,6 +121,8 @@ class PhoneGateway:
         self._catalog_hash = self._hash(self._catalog)
         self._catalog_left = 0
         self._tx_n = 0
+        self.timing = None          # TimingLog (Handy-Messmodus), siehe timing_log.py
+        self._rx_t = None           # Empfangszeit der gerade verarbeiteten Zeile
         self._load()
 
     # ── Geraeteliste ────────────────────────────────────────────────────
@@ -180,9 +182,11 @@ class PhoneGateway:
             return self._pairing is not None
 
     # ── Eingang (Transport-Thread) ──────────────────────────────────────
-    def handle_line(self, link, line):
+    def handle_line(self, link, line, t_rx=None):
+        """t_rx: (wall_ms, mono_ms) beim Eintreffen im Transport (Messmodus)."""
         with self._lock:
             now = self._clock()
+            self._rx_t = t_rx
             if line.startswith("A"):
                 self._handle_signed(link, line, now)
                 return
@@ -302,6 +306,9 @@ class PhoneGateway:
         s.c_in = c
         s.last_rx = now
         t = msg.get("t")
+        if self.timing is not None and self._rx_t is not None and isinstance(msg.get("m"), dict):
+            self.timing.row(art="rx", c=c, typ=t, aktion=msg.get("a", ""), id=msg.get("i", ""),
+                            rx_wall_ms=self._rx_t[0], rx_mono_ms=self._rx_t[1], m=msg["m"])
         if t == "hb":
             s.last_hb = now
         elif t == "bye":
@@ -358,7 +365,8 @@ class PhoneGateway:
             arg = None
         if isinstance(arg, str):
             arg = arg[:MAX_ARG]
-        self._actions.append({"id": cid, "action": action, "arg": arg, "name": s.name})
+        self._actions.append({"id": cid, "action": action, "arg": arg, "name": s.name,
+                              "t_rx": self._rx_t})
 
     # ── GUI-Seite (Qt-Thread) ───────────────────────────────────────────
     def tick(self):

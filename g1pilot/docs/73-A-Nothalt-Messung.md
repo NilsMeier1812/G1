@@ -127,3 +127,40 @@ Eigengewicht ab. Ergebnis je Aufzeichnung deshalb:
 Ziel der Fahrt ist die letzte angefahrene Pose vor dem Not-Halt (Gelenkwerte
 aus `summary.json` der Aufzeichnung). Die Aufzeichnungen werden unverändert in
 den Ausgabeordner kopiert.
+
+## Handy-Weg (Bluetooth) im Messmodus
+
+Wie lange braucht der NOT-HALT vom Handy, und was davon kostet Bluetooth?
+Die Handy-Seite hat dafür einen Messmodus: **https://nilsmeier1812.github.io/G1/?mess**
+(ab Handy-Seite v12; am Handy einmal »Aktualisieren«). Ohne `?mess` verhält sie
+sich wie bisher.
+
+Im Messmodus trägt jede Nachricht Handy-Zeitstempel (Klick, Sendebeginn,
+Bestätigung des Schreibens, Antwort), der PC schreibt seine Empfangszeit und
+beim NOT-HALT Ausführung und Senden des Topics nach
+`data/eval/v8_handy/<start>/empfang.csv` (nur wenn Messwerte kommen). Unten
+auf der Handy-Seite stehen die letzten fünf Drücke (nur Handy-Uhr).
+
+Ablauf: Roboter wie für V8 real vorbereiten (oder Sim), Handy im Messmodus
+verbinden und Bedienung übernehmen, NOT-HALT drücken, quittieren, wieder
+übernehmen, 10–20 Mal. Parallel kann V7 aufzeichnen (dann auch der Weg bis
+zum kraftlosen Antrieb). Auswerten:
+
+```bash
+python3 tools/eval/v8_handy_auswerten.py data/eval/v8_handy/<start>/empfang.csv [--antrieb-ms 96]
+```
+
+| Spalte | Bedeutung | Uhr |
+|---|---|---|
+| `handy_warten_ms` | Klick → Schreiben beginnt (Warteschlange der Seite, Signieren) | Handy |
+| `ble_schreiben_ms` | Schreiben → Bestätigung zurück (Bluetooth hin und zurück) | Handy |
+| `ble_hin_ms` ± `ble_hin_unsicher_ms` | Schreiben → Empfang am PC (eine Richtung) | beide, Versatz eingegrenzt |
+| `pc_warten_ms` | Empfang → Ausführung (Handy-Befehle im 50-ms-Takt) | PC |
+| `pc_senden_ms` | Ausführung → Topic gesendet | PC |
+| `klick_bis_topic_ms` | Summe der vier Teile | – |
+| `klick_bis_antwort_ms` | Klick → Antwort am Handy | Handy |
+
+Der Uhrversatz Handy/PC wird aus allen Nachrichten ±10 s um den Druck
+eingegrenzt (Herzschlag 5 Hz): der PC empfängt jede Zeile nach Schreibbeginn
+und vor der Bestätigung (BlueZ bestätigt erst, wenn der Empfang verarbeitet
+ist). Sicher gilt `ble_hin_ms` ≤ `ble_schreiben_ms`, auch ohne Versatz.

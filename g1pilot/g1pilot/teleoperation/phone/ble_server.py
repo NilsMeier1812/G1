@@ -21,6 +21,7 @@ Sicherheit haengt aber NICHT davon ab (signierte Nachrichten, gateway.py).
 
 import asyncio
 import threading
+import time
 import traceback
 
 from g1pilot.teleoperation.phone import protocol as P
@@ -270,11 +271,12 @@ class BleServer:
     def write(self, ch, value, options):
         if ch is not self.rx:
             return
+        t_rx = (time.time() * 1000.0, time.monotonic() * 1000.0)   # Messmodus (V8 Handy)
         link = str(_opt(options, "device", "") or "unbekannt")
         offset = int(_opt(options, "offset", 0) or 0)
         for line in self._lines.feed(link, bytes(value), offset):
             try:
-                self.gw.handle_line(link, line)
+                self.gw.handle_line(link, line, t_rx=t_rx)
             except Exception as e:  # noqa: BLE001
                 self._log(f"Handy: Zeile verworfen ({e})")
 

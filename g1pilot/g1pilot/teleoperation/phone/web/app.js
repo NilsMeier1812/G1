@@ -23,6 +23,17 @@ let reading = false, readAgain = false;
 let wakeLock = null;
 let loggingIn = false;
 
+// ── Messmodus (?mess): Zeitstempel fuer die Not-Halt-Messung (V8 Handy) ──
+// Seite mit ".../G1/?mess" oeffnen. Jede Nachricht traegt dann m = {n, ts, prev, res}:
+// ts = Sendebeginn (Handy-Uhr, ms), prev = [n, ts, te, tw] der vorigen Nachricht
+// (te = signiert, tw = Schreiben bestaetigt), res = [[id, t_antwort], ...].
+// Der PC schreibt dazu seine Empfangszeiten mit (data/eval/v8_handy/).
+// Aus den Paaren (ts, tw) <-> PC-Empfang laesst sich der Uhrversatz eingrenzen.
+const MESS = new URLSearchParams(location.search).has("mess");
+const nowMs = () => performance.timeOrigin + performance.now();
+let mN = 0, mPrev = null, mRes = [];
+const mEstop = new Map();      // id -> {tc, ts, tw, tr}
+
 function loadCfg() {
   try { return JSON.parse(localStorage.getItem(STORE)) || null; } catch (e) { return null; }
 }
@@ -45,8 +56,20 @@ function sendSigned(obj) {
   const s = sess;
   return enqueue(async () => {
     s.c += 1;
+    let rec = null;
+    if (MESS) {
+      rec = { n: ++mN, ts: nowMs() };
+      obj.m = Object.assign({}, obj.m || {}, { n: rec.n, ts: rec.ts, prev: mPrev, res: mRes.splice(0) });
+    }
     const l = await P.encodeSigned(s.skey, "c2s", s.c, obj);
+    if (rec) rec.te = nowMs();
     await chars.rx.writeValueWithResponse(P.line(l));
+    if (rec) {
+      rec.tw = nowMs();
+      mPrev = [rec.n, rec.ts, rec.te, rec.tw];
+      const e = obj.i && mEstop.get(obj.i);
+      if (e) { e.ts = rec.ts; e.tw = rec.tw; messShow(); }
+    }
   });
 }
 
@@ -192,17 +215,30 @@ function onBody(b) {
     sendSigned({ t: "cat" }).catch(() => {});
   }
   for (const r of b.r || []) {
-    if (r.i && !seen.has(r.i) && mine.has(r.i)) { seen.add(r.i); toast(r.m, !r.ok); }
+    if (r.i && !seen.has(r.i) && mine.has(r.i)) {
+      seen.add(r.i); toast(r.m, !r.ok);
+      if (MESS) {
+        const t = nowMs();
+        mRes.push([r.i, t]);
+        const e = mEstop.get(r.i);
+        if (e) { e.tr = t; messShow(); }
+      }
+    }
   }
   render();
 }
 
 const mine = new Set();
-function cmd(a, x) {
+function cmd(a, x, tc) {
   if (!sess || (!body && a !== "estop")) return;
   const i = P.nonce();
   mine.add(i);
-  sendSigned({ t: "cmd", a, x: x ?? null, s: lastQ, i }).catch((e) => toast("Nicht gesendet: " + e.message, true));
+  const o = { t: "cmd", a, x: x ?? null, s: lastQ, i };
+  if (MESS && a === "estop") {
+    mEstop.set(i, { tc });
+    o.m = { tc };
+  }
+  sendSigned(o).catch((e) => toast("Nicht gesendet: " + e.message, true));
 }
 
 // ── Herzschlag + Wachhund ────────────────────────────────────────────────
@@ -581,9 +617,9 @@ $("btnForget").addEventListener("click", () => {
 });
 $("btnDisconnect").addEventListener("click", () => disconnect());
 
-$("estop").addEventListener("click", () => {
+$("estop").addEventListener("click", (ev) => {
   if (!sess) { toast("Keine Verbindung — Controller oder Fernbedienung benutzen!", true); return; }
-  cmd("estop");
+  cmd("estop", undefined, performance.timeOrigin + ev.timeStamp);
   if (navigator.vibrate) navigator.vibrate(200);
 });
 $("btnTake").addEventListener("click", () => cmd(body && body.me && body.me.ctl ? "release" : "take"));
@@ -619,7 +655,23 @@ $("btnHome").addEventListener("click", () => confirmAction("Grundstellung",
 
 // Version der Handy-Seite; muss zu CACHE in sw.js passen. Kein Auto-Update: eine neue Version
 // wartet im Hintergrund, bis hier »Aktualisieren« getippt wird.
-const VERSION = "v11";
+const VERSION = "v12";
+
+// Messmodus: letzte NOT-HALT-Zeiten unten auf der Seite (nur Handy-Uhr)
+function messShow() {
+  let el = $("messInfo");
+  if (!el) {
+    el = document.createElement("pre");
+    el.id = "messInfo";
+    el.style.cssText = "font-size:12px;white-space:pre-wrap;margin:8px;opacity:.85";
+    document.body.appendChild(el);
+  }
+  const f = (a, b) => (a != null && b != null ? (b - a).toFixed(1) : "–");
+  const rows = [...mEstop.values()].slice(-5).map((e, k) =>
+    `#${k + 1}  Klick→Senden ${f(e.tc, e.ts)} ms  Schreiben ${f(e.ts, e.tw)} ms  Klick→Antwort ${f(e.tc, e.tr)} ms`);
+  el.textContent = "Messmodus (V8 Handy)\n" + rows.join("\n");
+}
+if (MESS) messShow();
 $("version").textContent = `Handy-Seite ${VERSION}`;
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
