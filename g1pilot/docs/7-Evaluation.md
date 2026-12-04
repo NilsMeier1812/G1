@@ -14,6 +14,7 @@ lesend: sie senden dort keine Befehle an den Roboter.
 | **V6** Messreihe Armplaner | `v6_armplaner.py` | offline (Planer im eigenen Prozess) | [74-A](74-A-Armplaner-Messreihe.md) |
 | **V7** Gelenkwinkel aufzeichnen und vergleichen | `v7_gelenkwinkel_aufzeichnen.py`, `v7_auswerten.py` | Sim und realer G1 (lesend) | [72-A](72-A-Gelenkwinkel-Aufzeichnung.md) |
 | **V8** Not-Halt, Ausfall, Zielsprung | `v8_nothalt.py` | Attrappe (FakeG1) und Sim | [73-A](73-A-Nothalt-Messung.md) |
+| **V8 real** Not-Halt während einer Armfahrt | `v8_real_auswerten.py` (aus V7-Aufzeichnung) | realer G1 (lesend) | [73-A](73-A-Nothalt-Messung.md#am-echten-g1-nur-lesend-not-halt-während-einer-armfahrt) |
 | **V9** Bedienaufwand | `protokoll.py v9` | frischer PC (nur Protokoll) | [77-A](77-A-Protokolle.md) |
 | **V11** Neue Aufgabe ohne Codeänderung | `protokoll.py v11 --git-basis <commit>` | Sim und realer G1 | [77-A](77-A-Protokolle.md) |
 | Erweiterbarkeit (Beispielprojekt) | `beispiele/arm_winken/` | Sim und realer G1 | [75-A](75-A-Erweiterungsbeispiel.md) |

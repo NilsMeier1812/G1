@@ -90,3 +90,24 @@ Optionen: `--faelle`, `--wdh`, `--seed`, `--vollnotaus-halten`,
   `/g1pilot/full_emergency_stop`.
 - Grenze für den Zielsprung: `ee_velocity_limit` 0,25 m/s (real/Attrappe),
   0,5 m/s (Sim, `bringup_sim`).
+
+## Am echten G1 (nur lesend): Not-Halt während einer Armfahrt
+
+Das Werkzeug `v8_nothalt.py` sendet Befehle und läuft deshalb nur gegen die
+Attrappe und in der Sim. Am Roboter misst man den Not-Halt aus einer
+V7-Aufzeichnung, die seit PR #70 auch den Not-Halt als Ereignis mitschreibt:
+
+1. `python3 tools/eval/v7_gelenkwinkel_aufzeichnen.py --ablauf "<Ablauf>"`
+2. Ablauf in der Bedienoberfläche starten und **während einer Bewegung**
+   NOT-HALT drücken (Knopf, Handy oder PS-Taste). G1 am Kran, zweite Person
+   mit Fernbedienung.
+3. Je Aufzeichnung ein Not-Halt, 3–5 Wiederholungen, dann
+
+```bash
+python3 tools/eval/v8_real_auswerten.py data/eval/v7_gelenkwinkel/<ordner1> <ordner2> ...
+```
+
+Ergebnis je Aufzeichnung: Zeit bis der Befehl auf `rt/arm_sdk` steht, Zeit
+bis die gemessenen Gelenke stehen, Nachlauf in rad und als Weg der Hand in mm
+(Vorwärtskinematik), Geschwindigkeit kurz vorher. Die Aufzeichnungen werden
+unverändert in den Ausgabeordner kopiert.
