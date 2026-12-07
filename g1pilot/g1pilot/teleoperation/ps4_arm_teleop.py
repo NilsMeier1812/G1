@@ -60,7 +60,9 @@ Belegung (Details: g1pilot/docs/11-A-Controller.md):
   PS           NOT-HALT (ps_estop=false: nur Stopp wie Kreuz)
   R1 + L1 + PS (1,5 s halten, Controller vibriert)  VOLL-NOTAUS: ganzer G1
                in Damp (auch die Beine, /g1pilot/full_emergency_stop).
-               Vorzeitig loslassen bricht ab. Zurueck: START quittiert,
+               Vorzeitig loslassen bricht ab. Funkabriss (Bluetooth) bis 4 s
+               mit danach weiter gedrueckter Kombination: Halten zaehlt weiter,
+               Ausloesen 0,3 s nach der Rueckkehr. Zurueck: START quittiert,
                der G1 bleibt in Damp; Aufstehen nur ueber die Startleiste
                (Preparation -> Walk).
   Steuerkreuz links/rechts + Kreuz (2 s halten, Controller vibriert)
@@ -146,6 +148,11 @@ MODE_LABEL = {"move": "Verschieben", "turn": "Drehen"}
 # Haltezeit VOLL-NOTAUS -- EINE Quelle fuer Controller (R1 + L1 + PS) und
 # Demo-GUI-Knopf (Nils 2026-12-03: ueberall 1,5 s). Param full_estop_hold_s.
 FULL_ESTOP_HOLD_S = 1.5
+# Funkabriss waehrend des Haltens (Bluetooth): bis so lange (s) ohne Daten
+# zaehlt das Halten weiter, wenn danach die Kombination noch gedrueckt ist;
+# ausgeloest wird dann fruehestens CONFIRM_S nach der Rueckkehr.
+FULL_ESTOP_RESUME_S = 4.0
+FULL_ESTOP_CONFIRM_S = 0.3
 
 # Farben (RGB 0..255) -- Controller-LED und RViz-Marker gleich.
 COLORS = {
@@ -203,7 +210,8 @@ class ArmTeleopLogic:
     update(axes, buttons, now) -> Liste von Befehlen (Tupel), z.B.
       ("hand", side, "open"|"close"), ("enable",), ("home",), ("cancel",),
       ("estop",), ("hold", sides), ("changed",), ("lock", bool), ("locked_tap",),
-      ("full_arm",), ("full_abort",), ("full_estop",)   -- Voll-Notaus
+      ("full_arm",), ("full_abort",), ("full_estop",),   -- Voll-Notaus
+      ("full_resume", luecke_s)  -- Halten nach Funkabriss fortgesetzt
       ("mirror_arm", side), ("mirror_abort",), ("mirror", side)  -- Spiegeln
       ("seq_next",)                                          -- Ablauf weiter (L3)
       ("qs_first", dir), ("qs_combo", combo), ("qs_reset", grund),
@@ -218,7 +226,8 @@ class ArmTeleopLogic:
                  full_estop_hold_s=FULL_ESTOP_HOLD_S, full_estop_gap_s=0.3,
                  walk_deadman=False, trigger_modes=False, axis_snap_deg=20.0,
                  mirror_hold_s=2.0, mirror_gap_s=0.3, waist_yaw=False,
-                 quick_timeout_s=1.5):
+                 quick_timeout_s=1.5, full_estop_resume_s=FULL_ESTOP_RESUME_S,
+                 full_estop_confirm_s=FULL_ESTOP_CONFIRM_S):
         self.deadzone = float(deadzone)
         self.expo = float(expo)
         # Linker Stick: Achsen-Einrasten (snap_stick), damit "vor" nur vor
@@ -240,10 +249,21 @@ class ArmTeleopLogic:
         self.estop = False
         # Voll-Notaus (R1 + L1 + PS halten): <= 0 schaltet ihn ab.
         self.full_hold_s = float(full_estop_hold_s)
-        # Laengere Luecke im Joy-Strom waehrend des Haltens -> Abbruch (sonst
-        # loeste ein nach einem Funkabriss weiter "gedrueckt" gemeldeter
-        # Zustand sofort aus, ohne dass jemand die 2 s gehalten hat).
+        # Luecke im Joy-Strom waehrend des Haltens (> gap_s): ein nach dem
+        # Funkabriss weiter "gedrueckt" gemeldeter Zustand loest nie SOFORT
+        # aus (siehe resume_s/confirm_s); ab resume_s Luecke beginnt das
+        # Halten von vorn.
         self.full_gap_s = float(full_estop_gap_s)
+        # Funkabriss (Bluetooth) MITTEN im Halten: war die Kombination vor UND
+        # nach der Luecke gedrueckt und ist die Luecke hoechstens resume_s
+        # lang, zaehlt das Halten weiter (statt von vorn). Ausgeloest wird dann
+        # erst, wenn nach der Luecke noch confirm_s lang frisch gehalten wurde
+        # -- nie aus einem alten Zustand. resume_s <= 0 = alter Stand (neu).
+        # Bug 2026-12-07 (Nils): Xbox per Bluetooth brach beim Halten ab
+        # (Vibration -> Verbindung weg), der Voll-Notaus kam nie.
+        self.full_resume_s = float(full_estop_resume_s)
+        self.full_confirm_s = float(full_estop_confirm_s)
+        self._full_resumed = None    # Zeit der ersten Nachricht nach der Luecke
         self.full_estop = False
         self._full_since = None      # Beginn des Haltens (None = nicht gehalten)
         self._full_last = None       # letzte Joy-Nachricht waehrend des Haltens
@@ -482,9 +502,19 @@ class ArmTeleopLogic:
     def abort_full(self):
         """Halten abbrechen (Loslassen, Joy-Timeout). True, wenn es lief."""
         was = self.full_arming
-        self._full_since = self._full_last = None
+        self._full_since = self._full_last = self._full_resumed = None
         self._full_sent = False
         return was
+
+    def full_expire(self, now):
+        """Ohne Joy-Daten: Halten erst abbrechen, wenn die Luecke laenger als
+        full_resume_s ist (bis dahin kann der Controller mit weiter
+        gedrueckter Kombination zurueckkommen). True, wenn abgebrochen."""
+        if not self.full_arming or self._full_last is None:
+            return False
+        if now - self._full_last <= max(self.full_resume_s, 0.0):
+            return False
+        return self.abort_full()
 
     def _update_full(self, axes, buttons, now):
         """Voll-Notaus: R1 + L1 + PS ununterbrochen full_hold_s lang halten."""
@@ -492,20 +522,32 @@ class ArmTeleopLogic:
             return []
         if not self.full_combo(axes, buttons):
             return [("full_abort",)] if self.abort_full() else []
+        out = []
         if self._full_last is not None and now - self._full_last > self.full_gap_s:
-            # Luecke im Strom: neu anfangen (Vibration laeuft weiter/neu).
-            self._full_since = None
-            self._full_sent = False
+            gap = now - self._full_last
+            if (not self._full_sent and self._full_since is not None
+                    and gap <= self.full_resume_s):
+                # Kurzer Funkabriss, Kombination davor und danach gedrueckt:
+                # weiter zaehlen, aber erst nach frischem Halten ausloesen.
+                self._full_resumed = now
+                out.append(("full_resume", round(gap, 2)))
+            else:
+                # Lange Luecke (oder schon ausgeloest): neu anfangen.
+                self._full_since = self._full_resumed = None
+                self._full_sent = False
         self._full_last = now
         if self._full_since is None:
             self._full_since = now
-            return [("full_arm",)]
-        if not self._full_sent and now - self._full_since >= self.full_hold_s:
+            return out + [("full_arm",)]
+        if (not self._full_sent and now - self._full_since >= self.full_hold_s
+                and (self._full_resumed is None
+                     or now - self._full_resumed >= self.full_confirm_s)):
             self._full_sent = True
+            self._full_resumed = None
             self.full_estop = True
             self._set_estop()
-            return [("hold", ("left", "right")), ("full_estop",), ("changed",)]
-        return []
+            return out + [("hold", ("left", "right")), ("full_estop",), ("changed",)]
+        return out
 
     # ── Arm spiegeln ────────────────────────────────────────────────────
     @property
@@ -897,6 +939,12 @@ def main(args=None):
             # Voll-Notaus: R1 + L1 + PS so lange halten (s), Controller vibriert
             # waehrenddessen. 0 = Voll-Notaus am Controller abgeschaltet.
             self.declare_parameter("full_estop_hold_s", FULL_ESTOP_HOLD_S)
+            # Funkabriss waehrend des Haltens (Bluetooth): so lange (s) ohne
+            # Daten zaehlt das Halten weiter, wenn die Kombination danach noch
+            # gedrueckt ist (ausgeloest dann nach full_estop_confirm_s frischem
+            # Halten). 0 = alter Stand: jede Luecke > 0,3 s faengt neu an.
+            self.declare_parameter("full_estop_resume_s", FULL_ESTOP_RESUME_S)
+            self.declare_parameter("full_estop_confirm_s", FULL_ESTOP_CONFIRM_S)
             # Arm spiegeln: Steuerkreuz links/rechts + Kreuz so lange halten (s),
             # Controller vibriert waehrenddessen. 0 = Spiegeln abgeschaltet.
             self.declare_parameter("mirror_hold_s", 2.0)
@@ -947,7 +995,10 @@ def main(args=None):
                                         axis_snap_deg=gp("axis_snap_deg"),
                                         mirror_hold_s=gp("mirror_hold_s"),
                                         waist_yaw=gp("waist_yaw"),
-                                        quick_timeout_s=gp("quick_timeout_s"))
+                                        quick_timeout_s=gp("quick_timeout_s"),
+                                        full_estop_resume_s=gp("full_estop_resume_s"),
+                                        full_estop_confirm_s=gp("full_estop_confirm_s"))
+            self._full_paused = False    # Voll-Notaus-Halten wegen Funkabriss pausiert
             self.need_onboard_walk = bool(gp("modes_need_onboard_walk"))
             self.onboard = self.onboard_t = None
             self.joy_timeout = float(gp("joy_timeout_s"))
@@ -1424,11 +1475,21 @@ def main(args=None):
                     f"R1 + L1 + PS gehalten: VOLL-NOTAUS in {self.logic.full_hold_s:.1f} s "
                     "(loslassen = Abbruch).")
                 self._publish_status()
+            elif kind == "full_resume":
+                # Keine neue Vibration: ueber Bluetooth kann gerade sie die
+                # Verbindung kippen; ausgeloest wird gleich (confirm_s).
+                self._full_paused = False
+                self.get_logger().warn(
+                    f"Controller nach {cmd[1]:.1f} s Funkluecke zurueck, R1 + L1 + PS "
+                    "weiter gedrueckt: Voll-Notaus-Halten laeuft weiter.")
+                self._publish_status()
             elif kind == "full_abort":
+                self._full_paused = False
                 self._send_feedback(rumble_ms=0, stop_rumble=True)
                 self.get_logger().info("Voll-Notaus abgebrochen (vor Ablauf losgelassen).")
                 self._publish_status()
             elif kind == "full_estop":
+                self._full_paused = False
                 self.holds.clear()
                 self._quick_done()
                 # Zuerst der Voll-Notaus (loco_client: Damp), dann der normale
@@ -1804,10 +1865,22 @@ def main(args=None):
                 self._home_off_at = None
                 self.pub_home.publish(Bool(data=False))
             if self.t_joy is not None and now - self.t_joy > self.joy_timeout:
-                if self.logic.abort_full():
+                # Voll-Notaus-Halten NICHT sofort verwerfen: kommt der
+                # Controller (Bluetooth) mit weiter gedrueckter Kombination
+                # innerhalb full_estop_resume_s zurueck, zaehlt es weiter.
+                if self.logic.full_arming and not self._full_paused:
+                    self._full_paused = True
+                    self.get_logger().warn(
+                        "Voll-Notaus-Halten: keine Controller-Daten (Funkabriss?) -- "
+                        f"weiter halten, bis {self.logic.full_resume_s:.1f} s wird "
+                        "fortgesetzt.")
+                    self._send_feedback(stop_rumble=True)
+                if self.logic.full_expire(now):
+                    self._full_paused = False
                     self.get_logger().warn("Voll-Notaus-Halten abgebrochen: keine "
                                            "Controller-Daten mehr.")
                     self._send_feedback(stop_rumble=True)
+                    self._publish_status()
                 if self.logic.abort_mirror():
                     self.get_logger().warn("Spiegeln-Halten abgebrochen: keine "
                                            "Controller-Daten mehr.")

@@ -38,12 +38,13 @@ class FakeDevice:
     None in der Queue = Abriss (OSError wie bei Bluetooth-Verlust)."""
 
     def __init__(self, name, path="/dev/input/event7", phys="", uniq="", abs_caps=None,
-                 vendor=None, keys=None):
+                 vendor=None, keys=None, bustype=None, pressed=()):
         self.name, self.path = name, path
         self.phys, self.uniq = phys, uniq
         self.abs_caps = abs_caps
         self.keys = keys
-        self.info = types.SimpleNamespace(vendor=vendor)
+        self.pressed = list(pressed)      # beim Verbinden schon gedrueckt
+        self.info = types.SimpleNamespace(vendor=vendor, bustype=bustype)
         self.q = queue.Queue()
         self.closed = False
         self.ff_written = []
@@ -68,8 +69,12 @@ class FakeDevice:
                 raise OSError(19, "No such device")
             yield types.SimpleNamespace(type=ev[0], code=ev[1], value=ev[2])
 
+    def active_keys(self):
+        return list(self.pressed)
+
     def upload_effect(self, effect):
         self.last_effect = effect
+        self.uploads = getattr(self, "uploads", []) + [effect[1]]   # Effekt-id
         return 3
 
     def erase_effect(self, eid):
@@ -430,3 +435,41 @@ def test_xbox_hidraw_only_on_change_never_arms(env, tmp_path):
         assert len(env.got) > n + 10
     finally:
         os.close(fd)
+
+
+def test_xbox_bluetooth_dropout_keeps_held_buttons_and_soft_rumble(env):
+    """Bug 2026-12-07: Xbox per Bluetooth, Abriss mitten im Voll-Notaus-
+    Halten. Beim Wiederverbinden schon gedrueckte Tasten (R1 + L1 + Xbox)
+    stehen sofort im Joy (kernel active_keys, auch vom Consumer-Control-
+    Teilgeraet), sonst braeche das Halten ab. Vibration ueber Bluetooth
+    gedaempft (xbox_bt_rumble_scale 0.5), Effekt wird ueberschrieben statt
+    geloescht und neu angelegt."""
+    uniq = "98:7a:14:00:00:01"
+    cc = FakeDevice("Xbox Wireless Controller Consumer Control", "/dev/input/event8",
+                    uniq=uniq, vendor=L.XBOX_VENDOR, keys=[L.KEY_HOMEPAGE],
+                    pressed=[L.KEY_HOMEPAGE])
+    dev = xbox("Xbox Wireless Controller", abs_caps=GENERIC_BT, uniq=uniq,
+               bustype=pj.BUS_BLUETOOTH, pressed=[0x136, 0x137])     # LB, RB
+    for d in (cc, dev):
+        env.fake.devices[d.path] = d
+    assert wait_for(lambda: len(env.got) > 1)
+    first = env.got[0]
+    assert first.buttons[L.L1] == first.buttons[L.R1] == first.buttons[L.PS] == 1
+    # Vibration gedaempft
+    env.fb.publish(String(data=json.dumps({"rumble": {"ms": 1800, "strong": 1.0, "weak": 1.0}})))
+    assert wait_for(lambda: len(dev.ff_written) == 1)
+    rumble = dev.last_effect[5]["ff_rumble_effect"]
+    assert rumble["strong_magnitude"] == rumble["weak_magnitude"] == int(0xFFFF * 0.5)
+    env.fb.publish(String(data=json.dumps({"rumble": {"ms": 100, "strong": 0.0, "weak": 0.5}})))
+    assert wait_for(lambda: len(dev.ff_written) == 2)
+    assert dev.uploads == [-1, 3] and getattr(dev, "erased", 0) == 0   # ueberschrieben
+
+
+def test_xbox_usb_rumble_not_scaled(env):
+    dev = xbox(bustype=pj.BUS_USB)
+    env.fake.devices[dev.path] = dev
+    assert wait_for(lambda: len(env.got) > 1)
+    assert not any(env.got[-1].buttons)
+    env.fb.publish(String(data=json.dumps({"rumble": {"ms": 300, "strong": 1.0, "weak": 1.0}})))
+    assert wait_for(lambda: len(dev.ff_written) == 1)
+    assert dev.last_effect[5]["ff_rumble_effect"]["strong_magnitude"] == 0xFFFF
