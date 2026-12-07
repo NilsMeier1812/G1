@@ -425,3 +425,73 @@ def test_phone_messmodus_zeiten(server, browser, tmp_path):
         assert -1.0 <= float(r["ble_hin_ms"]) <= float(r["ble_schreiben_ms"]) + 1.0
         assert float(r["pc_warten_ms"]) >= 0.0
         assert r["klick_bis_topic_ms"] != ""
+
+
+def test_phone_estop_vorrang(server, browser, tmp_path):
+    """NOT-HALT drängelt sich in der Bluetooth-Warteschlange vor (Handy-Seite v13).
+
+    Jeder Lesevorgang dauert hier 120 ms, und die Seite liest den Status fast
+    ununterbrochen (Herzschlag, Abfrage, Benachrichtigungen). Ohne Vorrang wartete der
+    NOT-HALT hinter allen schon eingereihten Vorgängen (am echten G1 280–660 ms).
+    Mit Vorrang wartet er höchstens den einen laufenden Vorgang ab."""
+    import re
+    import time
+
+    gw = G.PhoneGateway(store_path=str(tmp_path / "d.json"))
+    br = Bridge(gw)
+    slow = {"on": False}
+
+    def read(uuid):
+        if slow["on"]:
+            time.sleep(0.12)
+        return br.read(uuid)
+
+    status = {"sim": False, "started": True, "estop": False, "ack": False, "mode": "grasp",
+              "txt": "Gestartet. " + "x" * 600, "col": "#aaa", "info": "", "loco": {}}
+    actions = []
+    ctx = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    page.add_init_script(FAKE_BT)
+    page.expose_function("pyWrite", lambda arr: [gw.handle_line("web", line) for line in
+                                                 br.lines.feed("web", bytes(arr))])
+    page.expose_function("pyRead", read)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def pump(ms, until=None):
+        for _ in range(max(1, ms // 100)):
+            page.wait_for_timeout(100)
+            gw.publish_status(status)
+            acts, _ev = gw.tick()
+            for a in acts:
+                if a["action"] == "estop":
+                    gw.result(a["id"], True, "NOT-HALT ausgelöst.")
+            actions.extend(acts)
+            if until is not None and until():
+                return True
+        return until() if until is not None else True
+
+    page.goto(server + "/index.html?mess")
+    code = gw.start_pairing(G.ROLE_OPERATE)
+    page.fill("#pairName", "Vorrang")
+    page.fill("#pairCode", code)
+    page.click("#btnPair")
+    assert pump(5000, lambda: gw.session is not None), errors
+    assert pump(2000, lambda: page.is_visible("#mainView"))
+    slow["on"] = True
+    werte = []
+    for k in range(3):
+        for _ in range(4):                       # Warteschlange mit Lesevorgängen füllen
+            page.evaluate("window.dispatchEvent(new Event('focus'))")
+        pump(300)
+        page.click("#estop")
+        assert pump(4000, lambda: page.inner_text("#messInfo").count("Klick→Senden") >= k + 1
+                    and "Klick→Senden – ms" not in page.inner_text("#messInfo"))
+        txt = page.inner_text("#messInfo")
+        werte = [float(x) for x in re.findall(r"Klick→Senden ([0-9.]+) ms", txt)]
+        pump(400)
+    assert len(werte) == 3, werte
+    # höchstens ein laufender Lesevorgang (120 ms) plus Spielraum für den Browser
+    assert max(werte) < 300, werte
+    assert errors == []
+    ctx.close()

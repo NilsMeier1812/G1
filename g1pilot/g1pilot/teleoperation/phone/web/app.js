@@ -18,7 +18,7 @@ let sess = null;              // {skey, c, cin}
 let body = null, lastQ = -1, lastAt = 0, lastSigAt = 0;
 let preWaiters = [];
 let seen = new Set();
-let opQueue = Promise.resolve(), opDepth = 0;
+let opDepth = 0;
 let reading = false, readAgain = false;
 let wakeLock = null;
 let loggingIn = false;
@@ -43,15 +43,42 @@ function saveCfg(c) {
 }
 
 // ── GATT-Zugriffe nacheinander (Web Bluetooth kann nur einen gleichzeitig) ──
-function enqueue(fn) {
+// Eine Warteschlange fuer alle Vorgaenge. NOT-HALT (prio) stellt sich VORNE an und
+// laesst ein laufendes Statuslesen nach der aktuellen Seite abbrechen (urgent()).
+// Einen GATT-Vorgang, der schon laeuft, kann der Browser nicht unterbrechen: der
+// NOT-HALT wartet hoechstens noch diesen einen Vorgang ab.
+const opList = [];
+let opBusy = false, opPrio = 0;
+const urgent = () => opPrio > 0;
+function enqueue(fn, prio = false) {
   opDepth++;
-  const p = opQueue.then(fn);
-  opQueue = p.catch(() => {}).finally(() => { opDepth--; });
-  return p;
+  if (prio) opPrio++;
+  return new Promise((resolve, reject) => {
+    const job = { fn, prio, resolve, reject };
+    if (prio) {
+      let k = 0;
+      while (k < opList.length && opList[k].prio) k++;   // hinter fruehere NOT-HALTs
+      opList.splice(k, 0, job);
+    } else {
+      opList.push(job);
+    }
+    opRun();
+  });
+}
+async function opRun() {
+  if (opBusy) return;
+  opBusy = true;
+  while (opList.length) {
+    const job = opList.shift();
+    try { job.resolve(await job.fn()); } catch (e) { job.reject(e); }
+    opDepth--;
+    if (job.prio) opPrio--;
+  }
+  opBusy = false;
 }
 const writeRaw = (text) => enqueue(() => chars.rx.writeValueWithResponse(P.line(text)));
 
-function sendSigned(obj) {
+function sendSigned(obj, prio = false) {
   if (!sess) return Promise.reject(new Error("keine Sitzung"));
   const s = sess;
   return enqueue(async () => {
@@ -70,7 +97,7 @@ function sendSigned(obj) {
       const e = obj.i && mEstop.get(obj.i);
       if (e) { e.ts = rec.ts; e.tw = rec.tw; messShow(); }
     }
-  });
+  }, prio);
 }
 
 async function readTx() {
@@ -80,9 +107,13 @@ async function readTx() {
       return P.parsePage(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
     };
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (urgent()) return null;            // NOT-HALT wartet: Statuslesen abbrechen
       const p0 = await page(0);
       const pages = [p0];
-      for (let i = 1; i < p0.k; i++) pages.push(await page(i));
+      for (let i = 1; i < p0.k; i++) {
+        if (urgent()) return null;          // nach der aktuellen Seite abbrechen
+        pages.push(await page(i));
+      }
       const j = P.joinPages(pages);
       if (j) return j;
     }
@@ -238,7 +269,8 @@ function cmd(a, x, tc) {
     mEstop.set(i, { tc });
     o.m = { tc };
   }
-  sendSigned(o).catch((e) => toast("Nicht gesendet: " + e.message, true));
+  sendSigned(o, a === "estop").catch((e) => toast("Nicht gesendet: " + e.message, true));
+  if (a === "estop") setTimeout(scheduleRead, 0);   // Status danach frisch holen
 }
 
 // ── Herzschlag + Wachhund ────────────────────────────────────────────────
@@ -655,7 +687,7 @@ $("btnHome").addEventListener("click", () => confirmAction("Grundstellung",
 
 // Version der Handy-Seite; muss zu CACHE in sw.js passen. Kein Auto-Update: eine neue Version
 // wartet im Hintergrund, bis hier »Aktualisieren« getippt wird.
-const VERSION = "v12";
+const VERSION = "v13";
 
 // Messmodus: letzte NOT-HALT-Zeiten unten auf der Seite (nur Handy-Uhr)
 function messShow() {
