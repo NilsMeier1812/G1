@@ -132,7 +132,7 @@ den Ausgabeordner kopiert.
 
 Wie lange braucht der NOT-HALT vom Handy, und was davon kostet Bluetooth?
 Die Handy-Seite hat dafür einen Messmodus: **https://nilsmeier1812.github.io/G1/?mess**
-(ab Handy-Seite v12; am Handy einmal »Aktualisieren«). Ohne `?mess` verhält sie
+(ab Handy-Seite v12, Vorrang ab v13; am Handy einmal »Aktualisieren«). Ohne `?mess` verhält sie
 sich wie bisher.
 
 Im Messmodus trägt jede Nachricht Handy-Zeitstempel (Klick, Sendebeginn,
@@ -140,6 +140,18 @@ Bestätigung des Schreibens, Antwort), der PC schreibt seine Empfangszeit und
 beim NOT-HALT Ausführung und Senden des Topics nach
 `data/eval/v8_handy/<start>/empfang.csv` (nur wenn Messwerte kommen). Unten
 auf der Handy-Seite stehen die letzten fünf Drücke (nur Handy-Uhr).
+Beim ersten Messwert schreibt die Bedienoberfläche den Pfad ins Log
+(`[Handy-Messmodus] Zeitprotokoll: …`). Bis Stand `6d519dc` landete die Datei im
+Container unter `/ros2_ws/build/…` und ging mit dem Container verloren; seit v13
+liegt sie im gemounteten Ordner `~/G1/g1pilot/data/eval/v8_handy/`.
+
+**Vorrang des NOT-HALTs (ab Handy-Seite v13).** Web Bluetooth erlaubt nur einen
+GATT-Vorgang gleichzeitig, die Seite reiht deshalb alle Vorgänge in eine
+Warteschlange (Statuslesen in mehreren Seiten, Herzschlag, Befehle). Bis v12 stellte
+sich der NOT-HALT hinten an und wartete am echten G1 280–660 ms („Klick→Senden“,
+07.12.2026). Seit v13 stellt er sich vorne an, und ein laufendes Statuslesen bricht
+nach der aktuellen Seite ab: Er wartet höchstens noch den einen laufenden Vorgang ab
+(Test `test_phone_estop_vorrang`).
 
 Ablauf: Roboter wie für V8 real vorbereiten (oder Sim), Handy im Messmodus
 verbinden und Bedienung übernehmen, NOT-HALT drücken, quittieren, wieder

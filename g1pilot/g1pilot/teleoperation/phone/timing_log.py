@@ -22,7 +22,10 @@ import os
 import threading
 import time
 
-PKG_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+# realpath: im Container liegt das Paket per colcon --symlink-install unter /ros2_ws/build/...
+# (nicht gemountet, Datei waere mit dem Container weg). Der echte Ort ist die gemountete
+# Quelle /ros2_ws/src/g1pilot = ~/G1/g1pilot auf dem Host.
+PKG_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
 COLUMNS = ["art", "c", "typ", "aktion", "id", "rx_wall_ms", "rx_mono_ms",
            "exec_mono_ms", "pub_mono_ms", "m"]
 
@@ -44,6 +47,7 @@ class TimingLog:
         os.makedirs(d, exist_ok=True)
         self.path = os.path.join(d, "empfang.csv")
         self._f = open(self.path, "w", newline="", encoding="utf-8")
+        print(f"[Handy-Messmodus] Zeitprotokoll: {self.path}", flush=True)
         self._f.write("# werkzeug: g1pilot/teleoperation/phone/timing_log.py (Handy-Messmodus)\n")
         self._f.write(f"# zeitpunkt: {dt.datetime.now().isoformat(timespec='seconds')}\n")
         self._f.write("# datei: je Handy-Nachricht mit m-Feld eine Zeile 'rx'; je NOT-HALT eine Zeile "
