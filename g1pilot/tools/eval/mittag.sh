@@ -16,6 +16,7 @@
 # Alles, was auf dem Bildschirm erscheint, steht auch in
 # data/eval/mittag_<zeit>.log. Bricht V4 ab, laeuft V8 trotzdem.
 # Optionen per Umgebung: V4_ARGS="--dauer 300"  V8_ARGS="--wdh 50"
+# Nur V8 (ohne Sim, ohne V4):  NUR_V8=1 bash tools/eval/mittag.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 1          # -> g1pilot/
 
@@ -35,6 +36,8 @@ fi
 aufraeumen() { say "Abbruch: Sim wird beendet."; docker compose --profile sim down --remove-orphans >/dev/null 2>&1; exit 130; }
 trap aufraeumen INT TERM
 
+V4_OK=uebersprungen
+if [ "${NUR_V8:-0}" != 1 ]; then
 # ── 1. Sim starten ───────────────────────────────────────────────────────
 say "Starte die Simulation (Basis frei, Messpunkt Sim-Zeit an) ..."
 G1_MODE=sim G1_NO_GUI=1 G1_EVAL_SIM_TIME=1 ./start.sh --yes -d
@@ -64,6 +67,7 @@ fi
 # ── 3. Sim beenden ───────────────────────────────────────────────────────
 say "Beende die Simulation ..."
 docker compose --profile sim down --remove-orphans
+fi
 
 # ── 4. V8 gegen die Attrappe ─────────────────────────────────────────────
 say "V8 gegen die Attrappe ..."

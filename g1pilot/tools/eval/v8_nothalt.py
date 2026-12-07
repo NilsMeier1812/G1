@@ -337,7 +337,14 @@ class Attrappe(Base):
         super().__init__(a)
         os.environ["G1_SIM_MODE"] = "false"
         os.environ["ROS_DOMAIN_ID"] = str(a.domain)
-        os.environ["ROS_LOCALHOST_ONLY"] = "1"
+        if os.environ.get("CYCLONEDDS_URI"):
+            # Container: /etc/cyclonedds.xml bindet schon nur lo (Peer 127.0.0.1).
+            # ROS_LOCALHOST_ONLY=1 zusaetzlich setzt in rmw_cyclonedds die neue
+            # Interfaces-Konfiguration neben die alte NetworkInterfaceAddress der
+            # Datei -> "failed to create domain". Also hier weglassen.
+            os.environ.pop("ROS_LOCALHOST_ONLY", None)
+        else:
+            os.environ["ROS_LOCALHOST_ONLY"] = "1"
         os.environ["G1_POSE_STORE"] = os.path.join(tempfile.mkdtemp(prefix="v8_"), "poses.json")
         os.environ["ROS_PACKAGE_PATH"] = os.path.dirname(ec.PKG_ROOT)
         sys.path.insert(0, ec.PKG_ROOT)
