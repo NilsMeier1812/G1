@@ -343,6 +343,13 @@ den **vorzeichenbehafteten Abstand** jeder Kugel zu jeder Box samt
 Gradient. `reachable()` sortiert Objekte aus, die ein Arm von der Schulter
 aus gar nicht erreichen kann (Arbeitsplatz-Szene: 44 Teile → 4-8).
 
+Der `arm_controller` holt für jedes Szenen-Update (`scene_bridge`, 10 Hz)
+einmal die TF `map → pelvis`, **ohne zu warten**. Fehlt `map` (Sim mit
+Umgebung, aber ohne Navigation), bleibt die Umgebung leer und alle 30 s kommt
+eine Warnung. Bis 2026-12-04 wartete der Callback je Update 0,2 s auf den
+Frame. Das blockierte den Regeltakt (250 → ~4 Hz): Posen dauerten bis zu 5x
+länger, der Controller-Jog lief Sekunden nach.
+
 Hand-Kugeln ignorieren **Greif-Objekte** (Klasse `grasp`, gewollt
 berührbar, ohne Unterscheidung nach Zielobjekt); Arm-Kugeln nicht.
 
@@ -449,7 +456,18 @@ Bahn:
   billiger Vorab-Test (`_env_near`) überspringt die volle Prüfung, wenn
   nichts in der Nähe ist.
 - **Selbstkollision (exakte Meshes, coal):** hart → halten; im Margenband
-  (3 cm) nur geplante Bahn oder Herausfahren.
+  (3 cm) nur geplante Bahn oder Herausfahren. Steckt schon die
+  **kommandierte** Stellung hart in den Hüllen (typisch: ENABLE nach
+  NOT-HALT, die schlaffen Hände liegen an der Hüfte), ist Bewegung erlaubt,
+  solange kein neues Paar dazukommt und kein Paar tiefer steckt als die
+  tiefste Stelle beim Hineingeraten minus `gate_escape_slack` (5 mm). Die
+  Grenze bleibt fest, bis die Arme außerhalb der Marge sind (kein
+  schrittweises Hineinkriechen). Eine **geplante** Bahn darf dabei kurz frei
+  werden und wieder an dieselbe Stelle streifen (Trichter am Start), Jog und
+  Marker nicht. Vorher hielt das Gate hier jeden Schritt: Arme nach dem
+  Quittieren unbeweglich, Posen/Lauf-Pose brachen mit „blockiert" ab
+  (Bug 2026-12-04, Tests `test_gate_lets_arms_out_of_existing_self_collision`,
+  `test_arms_move_after_estop_with_hands_at_hip`).
 
 ## Konfiguration (Auszug, vollständige Liste in `manipulation_launcher.launch.py`)
 
@@ -470,7 +488,9 @@ Bahn:
 | `planner_time_budget_s` | Rechenzeit-Budget einer Planung (2,5 s) |
 | `planner_vel_limit` / `planner_cart_vel_limit` | Tempo der geplanten Fahrt (rad/s, m/s) |
 | `gate_hand_floor` / `gate_arm_floor` / `gate_slow_dist` | Laufzeit-Gate, siehe oben |
+| `gate_escape_slack` | Herausfahren aus bestehender Selbstkollision: so viel [m] tiefer als beim Hineingeraten erlaubt (Default 0,005; 0 = nur heraus) |
 | `release_to_onboard_pose`, `release_tolerance`, `release_timeout_s` | Rückfahrt vor der Übergabe (Default an / 0,05 rad / 12 s) |
+| `estop_ack_return_arms` | real: START nach NOT-HALT gibt die schlaffen Arme über dieselbe Rückfahrt an den Onboard-Regler (Default an, `G1_ESTOP_ACK_RETURN_ARMS`) |
 | `shutdown_return_s` | Rückfahrzeit beim Programmende (2,5 s) |
 | `arm_accel_limit` | Gelenkbeschleunigung [rad/s²], 0 = aus (real über Launch 3,0, `G1_ARM_ACCEL_LIMIT`) |
 | `max_tracking_error` | max. Abstand Soll–Messung [rad], 0 = aus (real 0,3, `G1_ARM_MAX_TRACKING_ERROR`) |

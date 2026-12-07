@@ -423,6 +423,9 @@ class ArmTeleopLogic:
             return "PS4 · ABLAUF fährt (Sticks gesperrt, Kreuz = Stopp)"
         if self.qs_busy:
             return "PS4 · SCHNELLWAHL-POSE fährt (Sticks gesperrt, Kreuz = Stopp)"
+        if self.trigger_modes and self.robot_mode is None and self.arms_enabled is False:
+            # z. B. nach NOT-HALT + Quittieren: Arme abgegeben, kein Modus.
+            return "PS4 · Modus wählen: R2 = Greifen, L2 = Gehen"
         return f"PS4 · {SELECTION_LABEL[self.selection]} · {MODE_LABEL[self.mode]} · {self.speed}"
 
     def status(self):
@@ -449,9 +452,21 @@ class ArmTeleopLogic:
     def latch_estop(self):
         """NOT-HALT von aussen (GUI): Controller sperren wie bei PS."""
         if not self.estop:
-            self.estop = True
+            self._set_estop()
             return True
         return False
+
+    def _set_estop(self):
+        """NOT-HALT setzen. Der Modus ist danach unbekannt (die Demo-GUI setzt
+        ihren auch zurueck, die Arme sind abgegeben, Gehen ist gestoppt):
+        nach dem Quittieren ist das erste L2/R2 wieder eine VOLLE Modus-Wahl
+        (start_walking bzw. start_balancing + ENABLE, GUI folgt). Bug
+        2026-12-04: robot_mode blieb stehen -> L2 nach NOT-HALT im GEHEN tat
+        nichts, R2 nach NOT-HALT im GREIFEN uebernahm nur die Arme und die
+        GUI blieb ohne Modus; ausserdem blieben die Arme im alten GEHEN am
+        Controller gesperrt."""
+        self.estop = True
+        self.robot_mode = None
 
     @property
     def full_arming(self):
@@ -488,7 +503,7 @@ class ArmTeleopLogic:
         if not self._full_sent and now - self._full_since >= self.full_hold_s:
             self._full_sent = True
             self.full_estop = True
-            self.estop = True
+            self._set_estop()
             return [("hold", ("left", "right")), ("full_estop",), ("changed",)]
         return []
 
@@ -642,7 +657,7 @@ class ArmTeleopLogic:
             if rise[L.PS] and self.ps_estop:
                 out[:0] = [("hold", ("left", "right")), ("estop",)]
                 if not self.estop:
-                    self.estop = True
+                    self._set_estop()
                     out.append(("changed",))
             elif rise[L.PS] and not self.estop:
                 out[:0] = [("hold", ("left", "right")), ("cancel",)]
@@ -655,7 +670,7 @@ class ArmTeleopLogic:
             out.append(("hold", ("left", "right")))
             out.append(("estop",))
             if not self.estop:
-                self.estop = True
+                self._set_estop()
                 out.append(("changed",))
             return out
         # Options = sperren/entsperren. PS und Voll-Notaus (oben) wirken auch

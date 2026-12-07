@@ -349,7 +349,7 @@ if [ "$G1_MODE" = "real" ]; then
   echo -e "   ${DIM}Kein Auto-Start: Der Roboter bewegt sich erst, wenn er in der${R}"
   echo -e "   ${DIM}Bedienoberflaeche gestartet wird (Demo-GUI: 'Start' in der Startleiste).${R}"
   echo -e "   ${Y}NOT-HALT / E-STOP: Arme schlaff, Beine bleiben stehen (kein Damp).${R}"
-  echo -e "   ${Y}Voll-Notaus (Controller R1+L1+PS 2 s) = Damp = Roboter sackt in den Kran (sichern!).${R}"
+  echo -e "   ${Y}Voll-Notaus (Controller R1+L1+PS 1,5 s) = Damp = Roboter sackt in den Kran (sichern!).${R}"
   echo -e "   ${DIM}Checkliste vor dem ersten Lauf: g1pilot/docs/50-A-Echter-Roboter.md${R}"
   echo
   if [ "$ASSUME_YES" = "1" ]; then

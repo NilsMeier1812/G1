@@ -1013,7 +1013,42 @@ def test_external_mode_follows_gui_and_estop_blocks_switch():
     assert not lg.set_robot_mode("walk")
     assert lg.set_robot_mode("grasp") and not lg.arms_locked
     lg.latch_estop()
-    assert trig(lg, 0.0, L2_AXIS=1.0) == [] and lg.robot_mode == "grasp"
+    # NOT-HALT: Modus unbekannt (seit 2026-12-04), L2/R2 wirken nicht.
+    assert trig(lg, 0.0, L2_AXIS=1.0) == [] and lg.robot_mode is None
+
+
+@pytest.mark.parametrize("how", ["ps", "gui", "full"])
+@pytest.mark.parametrize("before", ["walk", "grasp"])
+def test_after_estop_first_trigger_is_full_mode_choice(how, before):
+    """Regression (Nothalt-Studie 2026-12-04): nach NOT-HALT + Quittieren war
+    der alte Modus noch gesetzt -> L2 nach NOT-HALT im GEHEN tat nichts, R2
+    nach NOT-HALT im GREIFEN uebernahm nur die Arme (GUI folgte nicht). Jetzt
+    ist das erste L2/R2 eine volle Modus-Wahl -- egal, wie der NOT-HALT kam."""
+    lg = ArmTeleopLogic(walk_deadman=True, trigger_modes=True)
+    lg.set_robot_mode(before)
+    lg.arms_enabled = True
+    t = 0.0
+    if how == "ps":
+        assert ("estop",) in press(lg, L.PS, t)
+    elif how == "gui":
+        assert lg.latch_estop()
+    else:
+        out = hold_combo(lg, t, 2.4)
+        assert ("full_estop",) in out
+        t = 3.0
+        trig(lg, t)
+    lg.arms_enabled = False                          # arm_controller: Arme abgegeben
+    assert lg.robot_mode is None and lg.estop
+    assert trig(lg, t + 0.1, R2_AXIS=1.0) == []      # gesperrt bis START
+    trig(lg, t + 0.2)
+    assert lg.clear_estop()                          # START (GUI)
+    assert not lg.arms_locked                        # kein altes GEHEN mehr
+    assert "Modus wählen" in lg.label()
+    for name, ax in (("walk", "L2_AXIS"), ("grasp", "R2_AXIS")):
+        lg2 = ArmTeleopLogic(walk_deadman=True, trigger_modes=True)
+        lg2.robot_mode, lg2.estop, lg2.arms_enabled = lg.robot_mode, lg.estop, lg.arms_enabled
+        out = trig(lg2, t + 0.3, **{ax: 1.0})
+        assert ("mode", name) in out and lg2.robot_mode == name, (name, out)
 
 
 def test_full_estop_still_works_in_walk_mode():

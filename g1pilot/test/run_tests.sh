@@ -28,7 +28,7 @@ case "${1:-}" in
                  test_demo_gui_full_estop test_loco_sim_estop test_box_lock test_box_lock_controller" ;;
   arm)        T="test_arm_controller_real test_ik_servo_async test_jog_reference_real
                  test_waist_hold test_waist_yaw test_demo_gui_jog_hold test_ps4_arm_teleop test_arm_mirror
-                 test_box_lock test_box_lock_controller test_demo_gui_box" ;;
+                 test_box_lock test_box_lock_controller test_demo_gui_box test_sim_scene_rate" ;;
   planer)     T="test_arm_planner test_arm_controller_real test_hand_profile test_hand_new test_hand_tools_gui" ;;
   loco)       T="test_loco_client_real test_loco_client_ps4_walk test_ground_contact test_joy_mux test_waist_yaw
                  test_joystick_legacy test_status_line test_demo_gui_ground_precheck
@@ -46,7 +46,7 @@ case "${1:-}" in
                  test_demo_gui_box" ;;
   haende)     T="test_inspire_modbus_backend" ;;
   sim)        T="test_walk_policy test_loco_sim_health test_loco_sim_estop test_push_charge test_sim_autostart test_hand_profile test_hand_new test_hand_tools_gui
-                 test_grasp_collision" ;;
+                 test_grasp_collision test_sim_scene_rate" ;;
   handy)      T="test_phone_gateway test_phone_demo_gui test_phone_ble_dbus test_phone_protocol_js test_qr_code
                  test_phone_web_e2e" ;;
   schnell)    T=""

@@ -30,7 +30,7 @@ das erste quittiert in `loco_sim` nur, das zweite setzt zurück (HOLD).
 
 | Node | NOT-HALT | Voll-Notaus | `/g1pilot/start` |
 |---|---|---|---|
-| `arm_controller` (`_on_emergency_stop`) | Latch `estop_active`, Arme schlaff (`_publish_arm_slack`, jedes Tick), `arm_sdk`-Gewicht bleibt 1 (sonst posiert der Onboard-Regler die Arme), geplante Bewegung und Marker-Ziele abbrechen, Hüftdrehung hält auf Sollwert, Taille gehalten (`estop_waist_hold`) | wie NOT-HALT, zusätzlich Taille passiv | Latch weg, Taille wieder halten (Rampe ab Messung); Arme bleiben schlaff bis ENABLE |
+| `arm_controller` (`_on_emergency_stop`) | Latch `estop_active`, Arme schlaff (`_publish_arm_slack`, jedes Tick), `arm_sdk`-Gewicht bleibt 1 (sonst posiert der Onboard-Regler die Arme), geplante Bewegung und Marker-Ziele abbrechen, Hüftdrehung hält auf Sollwert, Taille gehalten (`estop_waist_hold`) | wie NOT-HALT, zusätzlich Taille passiv | Latch weg, Taille wieder halten (Rampe ab Messung); real (`estop_ack_return_arms`): Arme an der Messung übernehmen, geplant in `_onboard_q`, dann Gewicht 1→0 (`_estop_ack_return` → `_start_release`); Sim bzw. Parameter aus: schlaff bis ENABLE |
 | `loco_client` (real) | `_halt_legs`: `StopMove` immer, `Damp` nur mit `estop_damp_legs`; Gehen gesperrt | `Damp` zuerst, dann `StopMove` | Standby; Beine stehen geblieben → Onboard-Modus unverändert; Walk-Modus wird übernommen. Nach Voll-Notaus nur quittieren, bleibt Damp |
 | `loco_sim` | Beine stehen weiter (wie real): STAND hält, WALK bremst mit cmd = 0 aus und geht in den PD-STAND (`SettleGate`), HOLD/DAMP bleiben; Arme aus; START BALANCING/WALKING und Gehbefehle gesperrt; nach insgesamt `estop_walk_max_s` (4 s) Policy → DAMP. `estop_damp_legs` (`G1_ESTOP_DAMP_LEGS`) = alt: DAMP | DAMP, Arme aus | nach NOT-HALT im Stehen nur quittieren (bleibt STAND/WALK), sonst HOLD |
 | Inspire-Bridge | beide Hände `set_enabled(False)`, halten Position | — | — |
@@ -48,6 +48,7 @@ hängender Gehbefehl den Halt nicht verzögert. Antwort-Codes stehen im Log
 |---|---|---|---|
 | `G1_ESTOP_DAMP_LEGS` | `estop_damp_legs` | `0` / `false` | `loco_client` |
 | `G1_ESTOP_WAIST_HOLD` | `estop_waist_hold` | `true` | `arm_controller` |
+| `G1_ESTOP_ACK_RETURN_ARMS` | `estop_ack_return_arms` | `1` / `true` | `arm_controller` (nur real) |
 | `G1_PS4_PS_ESTOP` | `ps_estop` | `1` | `ps4_arm_teleop` |
 | `G1_XBOX_PS_BUTTON` | | `xbox` | `ps4_joystick` (Xbox) |
 | `G1_PHONE_VIEW_ESTOP` | | `1` | Handy-Gateway |

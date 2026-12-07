@@ -439,6 +439,37 @@ def test_shared_state_follows_gui_and_reports_controller(rig):
 
 
 @pytest.mark.parametrize("rig", [MODES], indirect=True)
+def test_estop_in_walk_then_start_l2_walks_again_and_gui_follows(rig):
+    """Regression (Nothalt-Studie 2026-12-04): GEHEN, NOT-HALT (GUI), START.
+    Frueher blieb robot_mode "walk" -> das naechste L2 tat nichts (kein
+    start_walking, GUI ohne Modus), die Arme blieben am Controller gesperrt.
+    Jetzt: Modus nach NOT-HALT unbekannt, L2 schaltet wieder voll um."""
+    g, st = rig.got, rig.state
+    rig.onboard(501)
+    time.sleep(0.3)
+    st["axes"][L.L2_AXIS] = 1.0
+    assert wait_for(lambda: len(_walk_bools(g)) == 1, 2.0)
+    st["axes"][L.L2_AXIS] = 0.0
+    assert wait_for(lambda: rig.status().get("arms_locked") is True, 2.0)
+    # Wiederholt senden (harmlos): die erste Nachricht eines frischen
+    # Publishers kann vor dem Discovery-Abgleich verloren gehen.
+    assert wait_for(lambda: (rig.estop(), rig.status().get("estop") is True)[1], 3.0)
+    assert rig.status().get("robot_mode") is None
+    assert wait_for(lambda: (rig.start(), rig.status().get("estop") is False)[1], 3.0)
+    assert not rig.status().get("arms_locked")
+    t0 = time.time()
+    st["axes"][L.L2_AXIS] = 1.0
+    assert wait_for(lambda: len(_walk_bools(g)) == 2, 2.0), "L2 nach NOT-HALT ohne Wirkung"
+    assert wait_for(lambda: rig.shared().get("mode", (None, 0))[0] == "walk"
+                    and rig.shared()["mode"][1] >= t0, 2.0), "GUI erfaehrt GEHEN nicht"
+    st["axes"][L.L2_AXIS] = 0.0
+    n_bal = len(g["balance"])
+    rig.press(L.R2)                                     # und zurueck: GREIFEN
+    assert wait_for(lambda: len(g["balance"]) == n_bal + 1, 2.0)
+    assert wait_for(lambda: rig.shared().get("mode", (None,))[0] == "grasp", 2.0)
+
+
+@pytest.mark.parametrize("rig", [MODES], indirect=True)
 def test_shared_mode_only_after_real_walk_switch(rig):
     """Real, G1 nicht im Walk: L2 wird abgelehnt -> GUI erfaehrt KEIN GEHEN.
     Im Walk: L2 -> mode walk im gemeinsamen Zustand (GUI-Kachel folgt)."""

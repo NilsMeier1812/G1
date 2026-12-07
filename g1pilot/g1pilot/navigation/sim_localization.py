@@ -19,6 +19,8 @@ Nur fuer die Sim gedacht (wird von bringup_sim bei G1_ENABLE_NAV=1 gestartet).
 """
 import math
 
+import time
+
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
@@ -43,11 +45,19 @@ class SimLocalization(Node):
         self.declare_parameter('odom_frame', 'odom_unitree')
         self.declare_parameter('base_frame', 'base_link')
         self.declare_parameter('publish_tf', True)
+        # Hoechstrate fuer Odometrie + TF. rt/sportmodestate kommt ohne Lockstep
+        # mit 500 Hz (Wanduhr); jede Nachricht 1:1 als /tf weiterzureichen ergab
+        # ~400 Hz /tf, an dem alle TF-Listener mitrechnen (CPU voll, Sim langsam).
+        # 50 Hz = Regeltakt der Sim, reicht fuer Nav (real MOLA ~10-20 Hz) und RViz.
+        self.declare_parameter('max_rate_hz', 50.0)
         interface = self.get_parameter('interface').get_parameter_value().string_value
         self.map_frame = self.get_parameter('map_frame').value
         self.odom_frame = self.get_parameter('odom_frame').value
         self.base_frame = self.get_parameter('base_frame').value
         self.publish_tf = bool(self.get_parameter('publish_tf').value)
+        rate = float(self.get_parameter('max_rate_hz').value)
+        self._min_dt = 1.0 / rate if rate > 0.0 else 0.0
+        self._last_pub = -1e9
 
         qos = QoSProfile(depth=10)
         self.pub_odom = self.create_publisher(Odometry, '/lidar_odometry/pose_fixed', qos)
@@ -74,6 +84,10 @@ class SimLocalization(Node):
         self._quat = (float(q[0]), float(q[1]), float(q[2]), float(q[3]))
 
     def _on_highstate(self, msg: SportModeState_):
+        t = time.monotonic()
+        if t - self._last_pub < self._min_dt:
+            return
+        self._last_pub = t
         now = self.get_clock().now().to_msg()
         px, py, pz = float(msg.position[0]), float(msg.position[1]), float(msg.position[2])
         vx, vy, vz = float(msg.velocity[0]), float(msg.velocity[1]), float(msg.velocity[2])

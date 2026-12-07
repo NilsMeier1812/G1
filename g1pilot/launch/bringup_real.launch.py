@@ -137,6 +137,8 @@ def generate_launch_description():
                 'waist_mode': os.environ.get('G1_WAIST_MODE', 'hold'),
                 # E-Stop laesst die Taille gehalten (Real-Test 2026-10-15).
                 'estop_waist_hold': os.environ.get('G1_ESTOP_WAIST_HOLD', 'true'),
+                # START nach NOT-HALT: Arme geplant zurueck an den Onboard-Regler.
+                'estop_ack_return_arms': 'true' if _env_bool('G1_ESTOP_ACK_RETURN_ARMS', '1') else 'false',
                 # Hueftdrehung (R2 halten + rechter Stick): real zuerst nur +-15 deg
                 # (Taillen-Gains am G1 ungeprueft). G1_WAIST_YAW=0 schaltet sie ab.
                 'waist_yaw_control': 'false' if os.environ.get('G1_WAIST_YAW', '1') == '0' else 'true',
