@@ -51,6 +51,9 @@ hängender Gehbefehl den Halt nicht verzögert. Antwort-Codes stehen im Log
 | `G1_ESTOP_ACK_RETURN_ARMS` | `estop_ack_return_arms` | `1` / `true` | `arm_controller` (nur real) |
 | `G1_PS4_PS_ESTOP` | `ps_estop` | `1` | `ps4_arm_teleop` |
 | `G1_XBOX_PS_BUTTON` | | `xbox` | `ps4_joystick` (Xbox) |
+| | `full_estop_resume_s` | `4.0` | `ps4_arm_teleop`: Funkabriss im Voll-Notaus-Halten bis so lange überbrücken (0 = jede Lücke > 0,3 s fängt neu an) |
+| | `full_estop_confirm_s` | `0.3` | `ps4_arm_teleop`: nach dem Abriss so lange frisch halten, bevor ausgelöst wird |
+| `G1_XBOX_BT_RUMBLE` | `xbox_bt_rumble_scale` | `0.5` | `ps4_joystick`: Vibrationsstärke Xbox über Bluetooth |
 | `G1_PHONE_VIEW_ESTOP` | | `1` | Handy-Gateway |
 
 ## Zeitgrenzen ohne Notaus-Taste
@@ -58,6 +61,7 @@ hängender Gehbefehl den Halt nicht verzögert. Antwort-Codes stehen im Log
 | Wo | Grenze | Wirkung |
 |---|---|---|
 | `ps4_walk` | 0,3 s kein `/joy` | einmal Stopp |
+| `ps4_arm_teleop` | 0,5 s kein `/joy` beim Voll-Notaus-Halten | Vibration aus, Halten pausiert; > 4 s → verworfen, ≤ 4 s und Kombination noch gedrückt → weiter, Auslösen frühestens 0,3 s nach Rückkehr |
 | `loco_client` | 0,5 s kein Gehbefehl | `StopMove` |
 | G1-Firmware | `Move()` gilt 1 s | Roboter hält von selbst |
 | Handy | 1,5 s kein Status | alles außer NOT-HALT gesperrt ([12-T-Handy.md](12-T-Handy.md#zeiten)) |

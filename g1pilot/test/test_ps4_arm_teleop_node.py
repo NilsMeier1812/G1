@@ -125,6 +125,9 @@ def rig(request):
                         ps.pose.position.z = z
                         ps.pose.orientation.w = 1.0
                         pub_cmd_pose[s_].publish(ps)
+                if state.get("pause"):       # Funkabriss: nichts publizieren
+                    time.sleep(1 / 50)
+                    continue
                 m = Joy()
                 m.axes = [float(a) for a in state["axes"]]
                 m.buttons = [int(b) for b in state["buttons"]]
@@ -329,6 +332,51 @@ def test_full_estop_hold_rumble_abort_and_trigger(rig):
     rig.start()
     assert wait_for(lambda: rig.status().get("full_estop") is False, 3.0)
     assert g["walk"] == []
+
+
+
+def test_full_estop_survives_bluetooth_dropout(rig):
+    """Bug 2026-12-07 (Xbox per Bluetooth): Funkabriss mitten im Halten.
+    Joy-Timeout stoppt nur die Vibration; kommt der Controller mit weiter
+    gedrueckter Kombination zurueck, loest der Voll-Notaus kurz danach aus.
+    Bleibt er zu lange weg, wird das Halten verworfen."""
+    g, st = rig.got, rig.state
+    rumbles = lambda: [json.loads(m.data).get("rumble") for _, m in g["feedback"]  # noqa: E731
+                       if "rumble" in json.loads(m.data)]
+    # 1) kurzer Abriss (1,5 s) -> geht weiter, loest nach Rueckkehr aus
+    for b in (L.R1, L.L1, L.PS):
+        st["buttons"][b] = 1
+    assert wait_for(lambda: rig.status().get("full_arming") is True, 2.0)
+    time.sleep(0.4)
+    n_fb = len(rumbles())
+    st["pause"] = True
+    assert wait_for(lambda: {"ms": 0} in rumbles()[n_fb:], 2.0), "Vibration aus bei Abriss"
+    time.sleep(0.9)
+    assert g["full"] == [] and rig.status().get("full_arming") is True
+    t_back = time.monotonic()
+    st["pause"] = False
+    assert wait_for(lambda: len(g["full"]) == 1, 2.0)
+    assert 0.25 <= g["full"][0][0] - t_back <= 1.0, "erst nach frischem Halten (confirm_s)"
+    assert wait_for(lambda: rig.status().get("full_estop") is True, 2.0)
+    for b in (L.R1, L.L1, L.PS):
+        st["buttons"][b] = 0
+    rig.start()
+    assert wait_for(lambda: rig.status().get("full_estop") is False, 3.0)
+    # 2) zu langer Abriss (> 4 s) -> Halten verworfen, nichts ausgeloest
+    time.sleep(0.3)
+    for b in (L.R1, L.L1, L.PS):
+        st["buttons"][b] = 1
+    assert wait_for(lambda: rig.status().get("full_arming") is True, 2.0)
+    time.sleep(0.3)
+    st["pause"] = True
+    assert wait_for(lambda: rig.status().get("full_arming") is False, 6.0)
+    st["pause"] = False
+    time.sleep(0.6)
+    assert len(g["full"]) == 1, "nach langem Abriss nicht sofort"
+    assert rig.status().get("full_arming") is True       # neues Halten von vorn
+    assert wait_for(lambda: len(g["full"]) == 2, 2.5)
+    for b in (L.R1, L.L1, L.PS):
+        st["buttons"][b] = 0
 
 
 # ── L2 = Modus GEHEN (Totmann), R2 = GREIFEN, Real ───────────────────────

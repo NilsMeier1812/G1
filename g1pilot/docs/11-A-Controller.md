@@ -477,7 +477,11 @@ PS4 → Xbox: sind beide verbunden, gilt der PS4-Controller.
   nicht getestet.
 - **Vibration** geht über Force-Feedback mit `xpad`, `xpadneo` und
   `hid-microsoft` (je nach Kernel). Ohne Force-Feedback fehlt sie — das ist dann
-  nur Komfort, der Voll-Notaus löst trotzdem nach 1,5 s aus.
+  nur Komfort, der Voll-Notaus löst trotzdem nach 1,5 s aus. Über
+  **Bluetooth** vibriert der Xbox-Controller nur mit halber Stärke
+  (`G1_XBOX_BT_RUMBLE=0.5`, 0 = aus, 1 = voll): volle Vibration beider Motoren
+  zieht viel Strom und kann die Funkverbindung kippen, siehe
+  [Bluetooth bricht ab](#xbox-bluetooth-bricht-ab-voll-notaus-kommt-nicht).
 - Falls ein Treiber X und Y vertauscht meldet (X oben): Parameter
   `xbox_swap_xy:=true` am `ps4_joystick`.
 
@@ -499,6 +503,72 @@ Xbox-Tasten.
 |---|---|---|
 | `G1_CONTROLLER` | `auto` | `auto` = PS4 oder Xbox (beide da: PS4), `ps4` / `xbox` = nur dieser |
 | `G1_XBOX_PS_BUTTON` | `xbox` | `view` = View-Taste ist NOT-HALT (statt der Xbox-Taste) |
+| `G1_XBOX_BT_RUMBLE` | `0.5` | Vibrationsstärke über Bluetooth (0 = aus, 1 = voll wie per Kabel) |
+
+### Xbox: Bluetooth bricht ab, Voll-Notaus kommt nicht
+
+Symptom (Nils, 2026-12-07): per Bluetooth trennt der Controller oft; beim
+Voll-Notaus (RB + LB + Xbox) kommt der normale NOT-HALT und die Vibration,
+der Voll-Notaus aber nicht. Per Kabel geht alles.
+
+**Was im Code dazu geändert ist:** Früher brach jede Datenlücke > 0,3 s (bzw.
+0,5 s Joy-Timeout) das Halten ab, und nach dem Wiederverbinden galten alle
+Tasten bis zum nächsten Ereignis als losgelassen. Jetzt: Lücke bis 4 s mit
+danach weiter gedrückter Kombination → Halten zählt weiter, Auslösen 0,3 s
+nach der Rückkehr; beim Verbinden schon gedrückte Tasten werden vom Kernel
+übernommen; die Bluetooth-Vibration ist halb so stark und es geht je
+Vibration ein Funkbericht weniger raus. **Trotzdem gilt: am echten Roboter
+USB-Kabel.** Ein Controller, der beim Notaus die Verbindung verliert, ist
+kein verlässlicher Notaus; der Unitree-Handsender bleibt die Rückfallebene.
+
+**Ursache am PC eingrenzen** (Host, nicht im Container; `eventN` aus
+`ls -l /dev/input/by-id/` oder `cat /proc/bus/input/devices`):
+
+1. **Akku:** frische Batterien / voll geladenes Akkupack. Schwache Zellen +
+   volle Vibration = Spannungseinbruch → Controller-Funk startet neu (per
+   Kabel kommt der Strom vom USB, daher dort kein Problem).
+   Ladestand: `upower -d | grep -B2 -A12 -i xbox`.
+2. **Treiber feststellen:** `lsmod | grep -E "xpadneo|hid_microsoft"`,
+   `sudo dmesg | grep -i -E "xpadneo|microsoft|045e"`. Beim Verbinden
+   loggt `ps4_joystick` „Bluetooth ohne xpadneo“, wenn der Standardtreiber läuft.
+3. **Mitschnitt beim Fehler:** drei Terminals, dann den Voll-Notaus ein paar
+   Mal probieren (ohne Roboter, Sim reicht):
+   - `sudo dmesg -wT` — gesucht: `failed to send FF report`, `input: … disconnected`, `hid … report too short`
+   - `sudo btmon -w /tmp/xbox.btsnoop` (Paket `bluez`, ggf. `bluez-hcidump`) — danach
+     `btmon -r /tmp/xbox.btsnoop | grep -A4 "Disconnect Complete"`. Grund
+     `Connection Timeout (0x08)` = Funk/Strom weg (Akku, Störung, Abstand),
+     `Remote User Terminated (0x13)` oder `Remote Device Terminated due to Power Off (0x15)` = Controller hat selbst getrennt
+     (Abschalten/Brown-out), `Connection Terminated By Local Host (0x16)` = PC/BlueZ hat getrennt
+     (Energiesparen des Adapters, ERTM, Treiber).
+   - `journalctl -f -u bluetooth` und die Logs von `ps4_joystick`/`ps4_arm_teleop`
+     („getrennt“, „seit 0.3 s keine Daten“, „Funkabriss?“, „Funklücke zurück“).
+4. **Vibration als Auslöser prüfen:** einmal mit `G1_XBOX_BT_RUMBLE=0`
+   starten. Klappt der Voll-Notaus dann jedes Mal, ist die Vibration (Strom)
+   der Auslöser → Akku prüfen, Wert klein lassen. Ohne ROS:
+   `sudo fftest /dev/input/eventN` (Paket `joystick`), Effekt 0/1 mehrfach
+   abspielen und dabei `dmesg -w` beobachten.
+5. **Taste bleibt gedrückt?** `sudo evtest /dev/input/eventN` (Hauptgerät,
+   bei Standardtreiber zusätzlich „… Consumer Control“): RB + LB + Xbox 3 s
+   halten. Erwartet: `BTN_MODE` bzw. `KEY_HOMEPAGE` value 1 und erst beim
+   Loslassen value 0. Kommt sofort wieder 0, meldet die Firmware die
+   Xbox-Taste nur als Impuls → `G1_XBOX_PS_BUTTON=view` oder Firmware
+   aktualisieren. Läuft Steam oder belegt der Desktop die Taste
+   (`KEY_HOMEPAGE` öffnet z. B. den Browser), das abschalten.
+6. **Bluetooth-Adapter:** `lsusb` (Chipsatz; Broadcom-Dongles sind mit
+   Xbox-Controllern als wackelig bekannt, Intel/CSR meist besser);
+   USB-Energiesparen des Adapters aus:
+   `echo on | sudo tee /sys/bus/usb/devices/<adapter>/power/control` bzw.
+   `options btusb enable_autosuspend=0` in `/etc/modprobe.d/btusb.conf`.
+   2,4-GHz-WLAN am selben PC/Router stört Bluetooth — G1-Netz per Kabel
+   oder 5 GHz. Abstand/Sichtlinie zum Adapter (USB-Verlängerung nach vorn).
+7. **Controller-Firmware** aktualisieren (Xbox-Zubehör-App unter Windows oder
+   an einer Xbox). Nur bei alter Xbox-One-S-Firmware mit `xpadneo`:
+   `echo Y | sudo tee /sys/module/bluetooth/parameters/disable_ertm`. Mit
+   `xpadneo` lässt sich die Vibration zusätzlich im Treiber dämpfen
+   (Modulparameter `rumble_attenuation`).
+
+Den `btmon`-Mitschnitt und die `dmesg`-Zeilen eines Fehlversuchs reichen,
+um die Ursache festzumachen.
 
 ## Echter Roboter
 
@@ -595,6 +665,7 @@ Ablauf:
 
 | Symptom | Ursache / Abhilfe |
 |---|---|
+| Xbox per Bluetooth: trennt oft, Voll-Notaus kommt nicht (nur NOT-HALT + Vibration) | Akku, Vibration, Adapter → [Bluetooth bricht ab](#xbox-bluetooth-bricht-ab-voll-notaus-kommt-nicht); am Roboter USB-Kabel. |
 | Xbox: NOT-HALT per Xbox-Taste tut nichts | Taste wird abgefangen (Steam/Desktop) → `G1_XBOX_PS_BUTTON=view`, siehe [Xbox-Controller](#xbox-controller). |
 | Xbox: Tasten/Sticks vertauscht | `ros2 topic echo /g1pilot/ps4/joy` prüfen; X/Y vertauscht → `xbox_swap_xy:=true`; sonst Controller-Firmware aktualisieren (Xbox-Zubehör-App) oder `xpadneo` nehmen. |
 | Log: „Kein PS4-Controller gefunden … Warte“ | Controller nicht gekoppelt oder Container ohne `/dev/input` (über start.sh starten bzw. `COMPOSE_FILE=…:docker-compose.ps4.yml`). |

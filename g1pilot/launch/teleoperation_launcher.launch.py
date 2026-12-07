@@ -78,7 +78,10 @@ def generate_launch_description():
                  # PS4 oder Xbox (gleiche Belegung nach Position), siehe
                  # g1pilot/docs/11-A-Controller.md#xbox-controller
                  'controller': os.environ.get('G1_CONTROLLER', 'auto').strip().lower() or 'auto',
-                 'xbox_ps_button': os.environ.get('G1_XBOX_PS_BUTTON', 'xbox').strip().lower() or 'xbox'}],
+                 'xbox_ps_button': os.environ.get('G1_XBOX_PS_BUTTON', 'xbox').strip().lower() or 'xbox',
+                 # Xbox per Bluetooth: Vibrationsstaerke 0..1 (volle Vibration
+                 # kann bei schwachem Akku/Funk die Verbindung kippen)
+                 'xbox_bt_rumble_scale': float(os.environ.get('G1_XBOX_BT_RUMBLE', '0.5') or 0.5)}],
             condition=IfCondition(ps4_arms),
         ),
 

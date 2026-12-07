@@ -16,6 +16,11 @@ Sicherheitsablauf am echten Roboter: [50-A-Echter-Roboter.md](50-A-Echter-Robote
 
 Beim Voll-Notaus vibriert der Controller während der 1,5 s; vorzeitig
 loslassen bricht ab, der NOT-HALT vom PS-Druck bleibt aber bestehen.
+Bricht die Funkverbindung (Bluetooth) mitten im Halten kurz ab, **einfach
+weiter halten**: kommt der Controller innerhalb von 4 s mit weiter
+gedrückten Tasten zurück, zählt das Halten weiter und der Voll-Notaus kommt
+0,3 s danach (die Vibration hört während des Abrisses auf). Erst nach mehr
+als 4 s ohne Verbindung fängt das Halten von vorn an.
 
 In der Demo-GUI sitzt **VOLL-NOTAUS** direkt unter dem NOT-HALT. Gleiches
 Prinzip: schon das Drücken löst den normalen NOT-HALT aus, der Knopf füllt
