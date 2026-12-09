@@ -56,7 +56,7 @@ def generate_launch_description():
         DeclareLaunchArgument('ps4_walk_speed', default_value='Langsam',
                               description='Start-Geh-Tempo: Langsam | Normal | Schnell'),
         DeclareLaunchArgument('ps4_walk_max_speed', default_value='Schnell',
-                              description='Hoechstes Geh-Tempo per L2 + Steuerkreuz oben'),
+                              description='Hoechstes Geh-Tempo per R1'),
 
         Node(
             package='g1pilot',

@@ -748,7 +748,7 @@ class ArmTeleopLogic:
             out.append(("enable",))
         self.walking = self.walk_deadman and deadman_held(axes, b)
         if self.arms_locked or self.walking:
-            # GEHEN / L2 gehalten: Steuerkreuz gehoert dem Gehen, kein Spiegeln.
+            # GEHEN / L2 gehalten: Steuerkreuz ohne Wirkung, kein Spiegeln.
             out += self._abort_mirror_cmds()
         waist = self.waist_mode
         if waist != self._waist_was:
@@ -796,7 +796,7 @@ class ArmTeleopLogic:
             if rise[L.CROSS] or (rise[L.PS] and not self.ps_estop):
                 out += [("hold", ("left", "right")), ("cancel",)]
             return out
-        # Auswahl der Hand / Haende (Steuerkreuz; mit L2 = Geh-Tempo).
+        # Auswahl der Hand / Haende (Steuerkreuz; mit L2 ohne Wirkung).
         # ↑ in BEIDE = BOX einrasten, ↑ in BOX = zurueck zu BEIDE (loesen).
         for btn, sel in (() if self.walking else DPAD_SELECTION):
             if not rise[btn]:

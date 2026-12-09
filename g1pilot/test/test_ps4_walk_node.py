@@ -134,10 +134,10 @@ def test_walk_node_end_to_end(rig):
     cs = cmds_since(rig, t0)
     assert len(cs) >= 12
     assert cs[-1].linear.x == pytest.approx(0.35) and cs[-1].angular.z == 0.0
-    # Tempo: L2 + Steuerkreuz oben -> Normal
-    rig.state["buttons"][L.DPAD_UP] = 1
+    # Tempo: L2 + R1 -> Normal
+    rig.state["buttons"][L.R1] = 1
     time.sleep(0.15)
-    rig.state["buttons"][L.DPAD_UP] = 0
+    rig.state["buttons"][L.R1] = 0
     assert wait_for(lambda: g["cmd"][-1][1].linear.x == pytest.approx(0.65))
     assert wait_for(lambda: g["status"][-1]["speed"] == "Normal")
     # Loslassen -> eine 0, dann Ruhe
@@ -223,9 +223,9 @@ def test_walk_speed_shared_with_gui(rig):
     rig.state["axes"][L.LY] = 1.0
     assert wait_for(lambda: any(m.linear.x == pytest.approx(0.65)
                                 for m in cmds_since(rig, t0)), 2.0)
-    rig.state["buttons"][L.DPAD_UP] = 1                   # L2 + ▲ -> Schnell
+    rig.state["buttons"][L.R1] = 1                        # L2 + R1 -> Schnell
     time.sleep(0.15)
-    rig.state["buttons"][L.DPAD_UP] = 0
+    rig.state["buttons"][L.R1] = 0
     assert wait_for(lambda: _own_walk_speed(g) == "Schnell", 2.0)
     rig.l2(0.0)
 

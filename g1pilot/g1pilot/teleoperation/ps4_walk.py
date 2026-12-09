@@ -11,7 +11,6 @@ Belegung ps4_layout.py). Gehen nur, solange L2 gehalten wird (Deadman):
   Rechter Stick      drehen (horizontal)
   R1 / L1           Geh-Tempo schneller / langsamer (wie das Arm-Tempo),
                      solange L2 gehalten wird oder Modus GEHEN gewaehlt ist
-  L2 + Steuerkreuz ▲/▼  ebenso Geh-Tempo schneller / langsamer
   L2 loslassen       sofort Stopp
 
 Ausgang: /g1pilot/ps4/walk_cmd (Twist, normiert [-1, 1] wie loco_cmd_vel).
@@ -179,8 +178,6 @@ class WalkLogic:
         faster = slower = False
         if self.active or self.walk_mode:
             faster, slower = rise[L.R1], rise[L.L1]
-        if self.active:
-            faster, slower = faster or rise[L.DPAD_UP], slower or rise[L.DPAD_DOWN]
         step = 0
         if faster and not slower and self.speed_idx < self.max_idx:
             step = +1
