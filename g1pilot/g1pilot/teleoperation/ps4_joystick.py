@@ -49,6 +49,7 @@ from std_msgs.msg import String
 from g1pilot.teleoperation import ps4_layout as L
 
 DEVICE_TOPIC = "/g1pilot/ps4/device"   # {"kind": "ps4"|"xbox"|null, "name": ...}
+BUS_USB, BUS_BLUETOOTH = 0x03, 0x05    # linux/input.h
 
 try:
     import evdev
@@ -72,6 +73,11 @@ class Ps4Joystick(Node):
         self.declare_parameter("xbox_ps_button", "xbox")
         self.declare_parameter("xbox_swap_xy", False)
         self.declare_parameter("hidraw_arm_reports", 20)
+        # Xbox ueber Bluetooth: Vibrationsstaerke mit diesem Faktor (0..1).
+        # Volle Vibration beider Motoren (Voll-Notaus-Halten) zieht viel Strom
+        # und Funk-Last; bei schwachen Akkus/Funk kann das die Verbindung
+        # kippen (Bug 2026-12-07). 1.0 = wie per Kabel, 0 = keine Vibration.
+        self.declare_parameter("xbox_bt_rumble_scale", 0.5)
         self.wanted = self.get_parameter("joystick_name").value
         self.kind_wanted = str(self.get_parameter("controller").value).strip().lower() or "auto"
         if self.kind_wanted not in ("auto", "ps4", "xbox"):
@@ -83,6 +89,9 @@ class Ps4Joystick(Node):
             self.xbox_ps = "xbox"
         self.xbox_swap = bool(self.get_parameter("xbox_swap_xy").value)
         self.hidraw_arm_n = max(1, int(self.get_parameter("hidraw_arm_reports").value))
+        self.bt_rumble_scale = max(0.0, min(1.0, float(
+            self.get_parameter("xbox_bt_rumble_scale").value)))
+        self._rumble_scale = 1.0  # fuer das gerade verbundene Geraet
         self.reconnect_s = float(self.get_parameter("reconnect_period_s").value)
         self.stall_s = float(self.get_parameter("stall_timeout_s").value)
 
@@ -121,6 +130,19 @@ class Ps4Joystick(Node):
         self.pub_device.publish(String(data=json.dumps({"kind": kind, "name": name})))
 
     # ── Geraet finden / lesen ──────────────────────────────────────────
+    @staticmethod
+    def _active_keys(dev):
+        """Gerade gedrueckte Tasten laut Kernel ([] wenn nicht lesbar)."""
+        try:
+            return list(dev.active_keys())
+        except (OSError, AttributeError, TypeError):
+            return []
+
+    @staticmethod
+    def _bustype(dev):
+        info = getattr(dev, "info", None)
+        return getattr(info, "bustype", None)
+
     @staticmethod
     def _vendor(dev):
         info = getattr(dev, "info", None)
@@ -313,6 +335,16 @@ class Ps4Joystick(Node):
                 state.apply(L.EV_ABS, code, info.value)
             motion = self._find_motion(dev) if kind == "ps4" else None
             companions = self._find_companions(dev) if kind == "xbox" else []
+            # Beim Verbinden schon gedrueckte Tasten (z.B. R1 + L1 + Xbox nach
+            # einem Bluetooth-Abriss mitten im Voll-Notaus-Halten): sonst
+            # meldete der Joy sie bis zum naechsten Tasten-Ereignis als los,
+            # und das Halten braeche ab.
+            for d in [dev] + companions:
+                for code in self._active_keys(d):
+                    state.apply(L.EV_KEY, code, 1)
+            bluetooth = self._bustype(dev) == BUS_BLUETOOTH
+            self._rumble_scale = (self.bt_rumble_scale
+                                  if kind == "xbox" and bluetooth else 1.0)
             hidraw = self._find_hidraw(dev) if kind == "xbox" else None
             with self.lock:
                 self.state = state
@@ -348,7 +380,9 @@ class Ps4Joystick(Node):
                 extra = " -- LED nicht steuerbar"
             elif kind == "xbox":
                 extra = (f" -- NOT-HALT-Taste: {'View' if self.xbox_ps == 'view' else 'Xbox'}"
-                         + (", Bluetooth ohne xpadneo" if state.generic_bt else ""))
+                         + (", Bluetooth ohne xpadneo" if state.generic_bt else "")
+                         + (f", Bluetooth-Vibration {self._rumble_scale:.0%}"
+                            if bluetooth else ""))
             self.get_logger().info(f"{label}-Controller verbunden: {dev.name} ({dev.path}){extra}")
             self._publish_device(kind, dev.name)
             if self._rgb is not None:
@@ -439,21 +473,38 @@ class Ps4Joystick(Node):
         dev = self.device
         if dev is None or ecodes.EV_FF not in dev.capabilities():
             return
+        scale = self._rumble_scale
         try:
-            if self._ff_effect is not None:
-                dev.erase_effect(self._ff_effect)
-                self._ff_effect = None
-            if ms <= 0:
+            if ms <= 0 or scale <= 0.0:
                 # Stopp (z.B. Voll-Notaus-Halten abgebrochen). NIE Replay(0)
                 # hochladen: Laenge 0 heisst beim Kernel "endlos".
+                if self._ff_effect is not None:
+                    dev.erase_effect(self._ff_effect)
+                    self._ff_effect = None
                 return
-            rumble = evdev.ff.Rumble(strong_magnitude=int(0xFFFF * max(0.0, min(1.0, strong))),
-                                     weak_magnitude=int(0xFFFF * max(0.0, min(1.0, weak))))
+            rumble = evdev.ff.Rumble(
+                strong_magnitude=int(0xFFFF * scale * max(0.0, min(1.0, strong))),
+                weak_magnitude=int(0xFFFF * scale * max(0.0, min(1.0, weak))))
+            # Vorhandenen Effekt UEBERSCHREIBEN (gleiche id) statt loeschen +
+            # neu anlegen: ueber Bluetooth ein Funkbericht weniger je Vibration.
+            eid = -1 if self._ff_effect is None else self._ff_effect
             effect = evdev.ff.Effect(
-                ecodes.FF_RUMBLE, -1, 0, evdev.ff.Trigger(0, 0),
+                ecodes.FF_RUMBLE, eid, 0, evdev.ff.Trigger(0, 0),
                 evdev.ff.Replay(int(ms), 0),
                 evdev.ff.EffectType(ff_rumble_effect=rumble))
-            self._ff_effect = dev.upload_effect(effect)
+            try:
+                self._ff_effect = dev.upload_effect(effect)
+            except OSError:
+                if eid == -1:
+                    raise
+                # Treiber kann nicht aktualisieren -> alter Weg
+                dev.erase_effect(eid)
+                self._ff_effect = None
+                effect = evdev.ff.Effect(
+                    ecodes.FF_RUMBLE, -1, 0, evdev.ff.Trigger(0, 0),
+                    evdev.ff.Replay(int(ms), 0),
+                    evdev.ff.EffectType(ff_rumble_effect=rumble))
+                self._ff_effect = dev.upload_effect(effect)
             dev.write(ecodes.EV_FF, self._ff_effect, 1)
         except OSError:
             pass   # z.B. nur Lesezugriff -> Vibration einfach weglassen

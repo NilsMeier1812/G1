@@ -19,6 +19,7 @@ import pytest
 from g1pilot.teleoperation import ps4_layout as L
 from g1pilot.teleoperation.ps4_arm_teleop import (
     ArmTeleopLogic, shape_axis, snap_stick, mirror_twist, COLORS, FULL_ESTOP_HOLD_S,
+    FULL_ESTOP_RESUME_S,
 )
 from g1pilot.teleoperation import hand_jog as hj
 
@@ -431,15 +432,68 @@ def test_speed_step_alone_still_works():
     assert lg.speed == "Langsam" and not lg.full_arming
 
 
-def test_full_estop_gap_in_stream_restarts_hold():
-    """Funkabriss mitten im Halten: kommt der Strom nach 1.5 s mit weiter
+def test_full_estop_long_gap_in_stream_restarts_hold():
+    """Funkabriss laenger als full_resume_s (4 s): kommt der Strom mit weiter
     gedrueckten Tasten zurueck, loest das NICHT sofort aus -- neu 1,5 s halten."""
     lg = ArmTeleopLogic()
+    assert lg.full_resume_s == FULL_ESTOP_RESUME_S == 4.0
     hold_combo(lg, 0.0, 1.0)
-    out = hold_combo(lg, 2.5, 2.6)                          # Luecke 1.5 s
+    out = hold_combo(lg, 5.5, 5.6)                          # Luecke 4.5 s
     assert ("full_estop",) not in out and ("full_arm",) in out
-    assert ("full_estop",) not in hold_combo(lg, 2.62, 3.9)
-    assert ("full_estop",) in hold_combo(lg, 3.92, 4.1)
+    assert not any(c[0] == "full_resume" for c in out)
+    assert ("full_estop",) not in hold_combo(lg, 5.62, 6.9)
+    assert ("full_estop",) in hold_combo(lg, 6.92, 7.1)
+
+
+def test_full_estop_short_gap_resumes_after_confirm():
+    """Bug 2026-12-07 (Xbox per Bluetooth): kurzer Funkabriss mitten im
+    Halten, Kombination davor und danach gedrueckt -> Halten zaehlt weiter,
+    ausgeloest wird erst nach confirm_s (0,3 s) frischem Halten, nie sofort."""
+    lg = ArmTeleopLogic()
+    hold_combo(lg, 0.0, 1.0)
+    a, b = joy(COMBO)
+    out = lg.update(a, b, 2.5)                              # Luecke 1.5 s
+    assert out == [("full_resume", 1.5)] and lg.full_arming
+    assert ("full_estop",) not in hold_combo(lg, 2.52, 2.78)
+    out = hold_combo(lg, 2.8, 2.9)
+    assert out.count(("full_estop",)) == 1 and lg.full_estop
+
+
+def test_full_estop_short_gap_then_released_aborts():
+    """Nach dem Abriss losgelassen gemeldet -> Abbruch wie immer."""
+    lg = ArmTeleopLogic()
+    hold_combo(lg, 0.0, 1.0)
+    a, b = joy([L.R1, L.L1])
+    assert lg.update(a, b, 2.0) == [("full_abort",)]
+    assert not lg.full_arming and not lg.full_estop
+
+
+def test_full_estop_gap_during_short_hold_still_needs_full_time():
+    """Abriss kurz nach dem Druecken: die Haltezeit (ab erstem Druecken)
+    muss trotzdem voll erreicht sein."""
+    lg = ArmTeleopLogic()
+    hold_combo(lg, 0.0, 0.1)
+    a, b = joy(COMBO)
+    assert lg.update(a, b, 0.6) == [("full_resume", 0.5)]
+    assert ("full_estop",) not in hold_combo(lg, 0.62, 1.48)
+    assert ("full_estop",) in hold_combo(lg, 1.5, 1.6)
+
+
+def test_full_estop_resume_zero_is_old_behaviour():
+    lg = ArmTeleopLogic(full_estop_resume_s=0.0)
+    hold_combo(lg, 0.0, 1.0)
+    out = hold_combo(lg, 2.5, 2.6)
+    assert ("full_arm",) in out and ("full_estop",) not in hold_combo(lg, 2.62, 3.9)
+
+
+def test_full_estop_expire_helper():
+    """Joy-Timeout im Node: full_expire bricht erst nach resume_s ab."""
+    lg = ArmTeleopLogic()
+    hold_combo(lg, 0.0, 1.0)
+    assert not lg.full_expire(1.6) and lg.full_arming
+    assert not lg.full_expire(4.9) and lg.full_arming
+    assert lg.full_expire(5.1) and not lg.full_arming
+    assert not lg.full_expire(9.0)
 
 
 def test_full_estop_works_while_estop_latched_and_without_ps_estop():
