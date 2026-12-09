@@ -685,10 +685,10 @@ class WalkPanel(QWidget):
             if name in SPEEDS:
                 b.clicked.connect(lambda _=False, n=name: self.set_speed(n))
             else:
-                # Nur Anzeige: am Controller gewaehlt (R1 bzw. L2 + Steuerkreuz hoch).
+                # Nur Anzeige: am Controller gewaehlt (R1 im GEHEN).
                 b.setEnabled(False)
-                b.setToolTip("Nur am Controller wählbar (im GEHEN R1, oder L2 halten + "
-                             f"Steuerkreuz hoch). Die GUI selbst geht dann mit »{WALK_GUI_MAX}«.")
+                b.setToolTip("Nur am Controller wählbar (im GEHEN R1). "
+                             f"Die GUI selbst geht dann mit »{WALK_GUI_MAX}«.")
             self.speed_btns[name] = b
         w.setMaximumWidth(520)
         tempo.addWidget(w, 1)

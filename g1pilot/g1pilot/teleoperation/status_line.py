@@ -259,8 +259,8 @@ PS4_HELP = (
     ("Share (1 s halten)", "Grundstellung"),
     ("L3 (linken Stick drücken)", "Ablauf »Schritt für Schritt«: nächster Schritt (»Weiter«)"),
     ("L2 drücken", "Modus GEHEN (Arm-Tasten gesperrt, LED blau)"),
-    ("L2 halten", "GEHEN: linker Stick vor/seitlich, rechter Stick drehen, "
-                  "Steuerkreuz hoch/runter Geh-Tempo (nur im Walk-Modus)"),
+    ("L2 halten", "GEHEN: linker Stick vor/seitlich, rechter Stick drehen "
+                  "(nur im Walk-Modus)"),
     ("R2 drücken", "Modus GREIFEN (Arme übernehmen – auch nach NOT-HALT)"),
     ("R2 halten + rechter Stick links/rechts", "HÜFTE drehen (Oberkörper links/rechts, Arme drehen mit)"),
     ("R2 halten + R3", "Hüfte zurück zur Mitte"),

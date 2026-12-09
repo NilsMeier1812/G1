@@ -3,7 +3,7 @@
 """Gehen per PS4-Controller (ps4_walk, Wunsch Nils 2026-10-19) -- reine Logik.
 
 L2 halten = Deadman; linker Stick vor/seitlich, rechter Stick drehen,
-L2 + Steuerkreuz oben/unten = Geh-Tempo. Die Arm-Steuerung pausiert,
+R1/L1 = Geh-Tempo, das Steuerkreuz ist beim Gehen ohne Wirkung. Die Arm-Steuerung pausiert,
 solange L2 gehalten wird (walk_deadman). Ohne ROS lauffaehig.
 """
 import pytest
@@ -72,20 +72,30 @@ def test_stick_directions_and_deadzone():
     assert w.command(a) == (0.0, 0.0, 0.0)
 
 
-def test_speed_steps_with_dpad_only_while_walking():
-    w = WalkLogic(speed="Langsam", max_speed="Normal")
+def test_dpad_never_changes_walk_speed():
+    # Nils 09.12.2026: Geh-Tempo nur noch ueber R1/L1, Steuerkreuz ohne Wirkung.
+    w = WalkLogic(speed="Langsam", max_speed="Schnell")
     w.update(*joy(buttons=(L.DPAD_UP,)))
-    assert w.speed == "Langsam", "ohne L2 gehoert das Steuerkreuz den Haenden"
+    assert w.speed == "Langsam"
     armed(w)
-    assert w.update(*joy(l2=1.0, buttons=(L.DPAD_UP,))) == [("speed",)]
+    for btn in (L.DPAD_UP, L.DPAD_DOWN, L.DPAD_UP):
+        assert ("speed",) not in w.update(*joy(l2=1.0, buttons=(btn,)))
+        w.update(*joy(l2=1.0))
+    assert w.speed == "Langsam"
+
+
+def test_speed_steps_with_r1_l1_while_walking():
+    w = WalkLogic(speed="Langsam", max_speed="Normal")
+    armed(w)
+    assert w.update(*joy(l2=1.0, buttons=(L.R1,))) == [("speed",)]
     w.update(*joy(l2=1.0))
-    assert w.update(*joy(l2=1.0, buttons=(L.DPAD_UP,))) == [], "max_speed deckelt"
+    assert w.update(*joy(l2=1.0, buttons=(L.R1,))) == [], "max_speed deckelt"
     assert w.speed == "Normal"
     assert w.command(joy(l2=1.0, LY=1.0)[0])[0] == pytest.approx(WALK_SPEED_SCALE["Normal"])
     w.update(*joy(l2=1.0))
-    w.update(*joy(l2=1.0, buttons=(L.DPAD_DOWN,)))
+    w.update(*joy(l2=1.0, buttons=(L.L1,)))
     w.update(*joy(l2=1.0))
-    assert w.update(*joy(l2=1.0, buttons=(L.DPAD_DOWN,))) == []
+    assert w.update(*joy(l2=1.0, buttons=(L.L1,))) == []
     assert w.speed == "Langsam"
 
 
@@ -132,7 +142,7 @@ def test_arms_pause_while_walking():
     a, b = joy(l2=1.0, LY=1.0)
     arm.update(a, b, 0.1)
     assert arm.twist(a) == {}, "mit L2: Stick gehoert dem Gehen"
-    # Steuerkreuz waehlt mit L2 keine Hand (ist dann Geh-Tempo)
+    # Steuerkreuz waehlt mit L2 keine Hand (ist dann ohne Wirkung)
     arm.update(*joy(l2=1.0, buttons=(L.DPAD_LEFT,)), 0.2)
     assert arm.selection == "right"
     arm.update(*joy(), 0.3)
@@ -187,7 +197,7 @@ def test_r1_l1_walk_speed_while_l2_held_or_walk_mode():
     assert w.update(*joy(buttons=(L.R1,))) == [] and w.speed == "Schnell"
     assert w.command(joy(LY=1.0)[0]) is None, "Tempo allein laesst nicht laufen"
     w.update(*joy(buttons=(L.DPAD_DOWN,)))
-    assert w.speed == "Schnell", "Steuerkreuz nur mit gehaltenem L2"
+    assert w.speed == "Schnell", "Steuerkreuz aendert das Geh-Tempo nie"
 
 
 def test_walk_speed_keys_locked_in_estop():
