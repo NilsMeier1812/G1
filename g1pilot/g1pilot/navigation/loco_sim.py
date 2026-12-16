@@ -48,9 +48,8 @@ NOT-HALT wie am echten G1 (seit 2026-12-03, vorher: immer DAMP, Roboter fiel um)
     cmd = 0 aus und geht in den PD-STAND (wie START BALANCING), HOLD/DAMP
     bleiben. Arme schlaff macht der arm_controller (wie real). Gesperrt bis
     START: START BALANCING / WALKING und Gehbefehle werden ignoriert.
-    Sicherheitsnetz: laeuft die Policy nach dem NOT-HALT insgesamt laenger als
-    estop_walk_max_s (g1_wholebody laeuft mit schlaffen Armen ab ~0,7 m/s
-    weiter und pendelt zwischen PD-Stand und Abfangen), -> DAMP.
+    Der NOT-HALT schaltet NIE von selbst auf DAMP (kein Zeit-Sicherheitsnetz
+    mehr): DAMP gibt es nur ueber den VOLL-NOTAUS bzw. estop_damp_legs.
   * /g1pilot/full_emergency_stop (VOLL-NOTAUS): DAMP, wie bisher.
   * START nach einem NOT-HALT, Roboter steht (STAND/WALK): nur quittieren, er
     bleibt stehen (real: kein Moduswechsel). Sonst wie immer -> HOLD.
@@ -181,9 +180,6 @@ class LocoSim(Node):
         self.declare_parameter(
             "estop_damp_legs",
             os.environ.get("G1_ESTOP_DAMP_LEGS", "").strip().lower() in ("1", "true", "yes", "on"))
-        # Sicherheitsnetz: nach dem NOT-HALT insgesamt hoechstens so lange Policy
-        # (Ausbremsen, Abfangen), sonst DAMP statt Weglaufen.
-        self.declare_parameter("estop_walk_max_s", 4.0)
 
         # PD-Balancer-Gains (live tunebar via ros2 param set). Bewaehrte Defaults.
         self.declare_parameter("bal_kp_scale", 10.0)         # Posture-Steifigkeit (Haupthebel)
@@ -270,8 +266,6 @@ class LocoSim(Node):
         self._health_log_t = -1e9           # letzte Auffaelligkeits-Meldung der Regelschleife
         self._estop = False                 # NOT-HALT gesperrt bis START
         self._estop_full = False            # davon VOLL-NOTAUS
-        self._estop_walk_t0 = None          # letzter Takt der NOT-HALT-Ueberwachung
-        self._estop_walk_s = 0.0            # Summe WALK-Zeit seit dem NOT-HALT
 
         self.create_subscription(Bool, "/g1pilot/start_balancing", self._on_start_balancing, 10)
         self.create_subscription(Bool, "/g1pilot/start_walking", self._on_start_walking, 10)
@@ -532,7 +526,6 @@ class LocoSim(Node):
         self.state = DAMP
         self._walk_pending = False
         self._rescue = self._walk_after_rescue = False
-        self._estop_walk_t0 = None
         self.settle.cancel()
         self.arms_enabled_pub.publish(Bool(data=False))
         self.get_logger().warn(f"{why} -> DAMP + Arme aus.")
@@ -580,11 +573,9 @@ class LocoSim(Node):
             # Wie real: START quittiert nur, der stehende Roboter bleibt stehen
             # (HOLD waere ein Zuruecksetzen an den Startpunkt).
             self._estop = False
-            self._estop_walk_t0 = None
             self.get_logger().info(f"START: NOT-HALT quittiert, Roboter bleibt ({self.state}).")
             return
         self._estop = self._estop_full = False
-        self._estop_walk_t0 = None
         self.state = HOLD
         self._walk_pending = False
         self._rescue = self._walk_after_rescue = False
@@ -696,8 +687,6 @@ class LocoSim(Node):
                 self.state = DAMP
             busy = time.perf_counter() - t0
 
-            self._estop_watch(time.perf_counter())
-
             # WALK-Anforderung haengt? Falls keine arms/walk_ready-Meldung kommt
             # (arm_controller aus/anderer Modus), nach Timeout trotzdem loslaufen.
             if self._walk_pending:
@@ -727,22 +716,6 @@ class LocoSim(Node):
                 dt = self.control_dt - busy
                 if dt > 0:
                     time.sleep(dt)
-
-    def _estop_watch(self, now):
-        """Sicherheitsnetz nach dem NOT-HALT: hoechstens estop_walk_max_s Policy
-        (Ausbremsen/Abfangen), sonst DAMP statt Weglaufen."""
-        # Zeit in WALK seit dem NOT-HALT SUMMIERT: g1_wholebody pendelt mit
-        # schlaffen Armen zwischen PD-Stand und Abfangen und laeuft dabei weg.
-        last = self._estop_walk_t0
-        self._estop_walk_t0 = now
-        if not self._estop:
-            self._estop_walk_s = 0.0
-            return
-        if self.state != WALK or last is None:
-            return
-        self._estop_walk_s += max(0.0, min(now - last, 0.5))
-        if self._estop_walk_s > float(self.get_parameter("estop_walk_max_s").value):
-            self._damp_all("NOT-HALT: Roboter kommt nicht zum Stehen")
 
     def _write(self):
         self.cmd_msg.mode_pr = 0

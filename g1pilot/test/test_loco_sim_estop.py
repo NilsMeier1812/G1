@@ -4,8 +4,8 @@
 
 NOT-HALT -> Beine bleiben stehen (STAND haelt, WALK bremst mit cmd = 0 aus und
 geht in den PD-STAND), gesperrt bis START; VOLL-NOTAUS -> DAMP. START nach einem
-NOT-HALT im Stehen quittiert nur (kein Zuruecksetzen per HOLD). Sicherheitsnetz:
-mehr als estop_walk_max_s Policy nach dem NOT-HALT -> DAMP.
+NOT-HALT im Stehen quittiert nur (kein Zuruecksetzen per HOLD). Der NOT-HALT
+schaltet nie von selbst auf DAMP (kein Zeit-Sicherheitsnetz).
 
 Ohne DDS/MuJoCo: die Handler laufen auf einer Attrappe des Nodes. unitree_sdk2py
 wird (falls nicht installiert) durch leere Module ersetzt, damit loco_sim
@@ -95,7 +95,7 @@ def _node(ls, state, damp_legs=False):
     Fake = type("FakeLoco", (), methods)
     n = Fake()
     log = _Log()
-    params = {"estop_damp_legs": damp_legs, "estop_walk_max_s": 4.0,
+    params = {"estop_damp_legs": damp_legs,
               "walk_arm_wait": True, "walk_arm_timeout_s": 15.0}
     n.get_parameter = lambda name: _Param(params[name])
     n.get_logger = lambda: log
@@ -112,8 +112,6 @@ def _node(ls, state, damp_legs=False):
     n._walk_pending = n._rescue = n._walk_after_rescue = n._fresh_walk = False
     n._fall_since = None
     n._estop = n._estop_full = False
-    n._estop_walk_t0 = None
-    n._estop_walk_s = 0.0
     n._waist_yaw_t = -1e9
     n._waist_walk_ok = True
     n._ps4_walk_t = -1e9
@@ -194,30 +192,10 @@ def test_start_after_estop_only_acknowledges_when_standing(ls):
     assert n.state == ls.HOLD
 
 
-def test_safety_net_damps_after_cumulative_walk(ls):
+def test_estop_never_damps_by_itself(ls):
+    """Der Voll-Notaus (DAMP) darf nie von selbst kommen: auch wenn die Policy
+    nach dem NOT-HALT lange laeuft, gibt es kein Zeit-Sicherheitsnetz."""
+    assert not hasattr(ls.LocoSim, "_estop_watch")
     n, _ = _node(ls, ls.WALK)
     n._on_emergency(Bool(data=True))
-    t = 100.0
-    for _ in range(150):                    # 3 s WALK
-        n._estop_watch(t)
-        t += 0.02
-    assert n.state == ls.WALK
-    n.state = ls.STAND                      # kurz im PD ...
-    for _ in range(50):
-        n._estop_watch(t)
-        t += 0.02
-    n.state = ls.WALK                       # ... Abfangen: Zeit summiert weiter
-    for _ in range(60):
-        n._estop_watch(t)
-        t += 0.02
-    assert n.state == ls.DAMP
-    assert n.arms_enabled_pub.sent[-1] is False
-
-
-def test_no_net_without_estop(ls):
-    n, _ = _node(ls, ls.WALK)
-    t = 0.0
-    for _ in range(1000):                   # 20 s normal laufen
-        n._estop_watch(t)
-        t += 0.02
-    assert n.state == ls.WALK
+    assert n.state == ls.WALK and not n._estop_full
