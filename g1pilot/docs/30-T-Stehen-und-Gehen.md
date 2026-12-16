@@ -128,7 +128,7 @@ DAMP = "damp"    # Emergency / Sturz: alle Motoren weich
   dort aufstellt, und startet die Policy erst im zweiten Takt.
 - `/g1pilot/emergency_stop(True)` → NOT-HALT wie real: Beine stehen weiter
   (WALK bremst über die `SettleGate` in den STAND), Arme deaktivieren, gesperrt
-  bis START; nach insgesamt `estop_walk_max_s` Policy → `DAMP`.
+  bis START; kein automatischer Wechsel nach `DAMP` (nur über den Voll-Notaus).
   `estop_damp_legs` = altes Verhalten (sofort `DAMP`).
 - `/g1pilot/full_emergency_stop(True)` → sofort `DAMP` + Arme deaktivieren.
 - `/g1pilot/start(True)` → `HOLD`; nach einem NOT-HALT im Stehen nur quittieren.

@@ -115,7 +115,7 @@ G1_ESTOP_DAMP_LEGS=1 G1_MAX_VX=0.3 make real ROBOT_INTERFACE=enp3s0
 | Variable | Default | Wirkung | Doku |
 |---|---|---|---|
 | `G1_POSE_STORE` | Repo-Mount | Ablageort der Posen-Datei | [23-T](23-T-Posen-und-Ablaeufe.md#speicherort) |
-| `G1_SEQUENCE_MODE` | Sim `auto`, Real `step` | Ablauf-Modus beim Start: am Stück oder Schritt für Schritt | [23-A](23-A-Posen-und-Ablaeufe.md) |
+| `G1_SEQUENCE_MODE` | `step` (Sim und Real) | Ablauf-Modus beim Start: am Stück oder Schritt für Schritt | [23-A](23-A-Posen-und-Ablaeufe.md) |
 | `G1_DEMO_CATEGORY` | `Demo` | vorgeschlagene Kategorie beim Pose speichern (auch `demo_sequence.py`) | [10-A](10-A-Demo-GUI.md) |
 | `G1_SAFE_POSE` | `Sichere_Pose` | gespeicherte Pose hinter dem Knopf »Sichere Pose« | [10-A](10-A-Demo-GUI.md) |
 | `G1_TEMP_WARN`, `G1_TEMP_CRIT` | `60`, `75` °C | Schwellen der Temperaturanzeige | [10-A](10-A-Demo-GUI.md) |

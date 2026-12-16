@@ -91,7 +91,7 @@ python3 -m g1pilot.tools.install_example_sequences
 | **Am Stück** | nach jedem erreichten Schritt (+ Pause des Schritts) sofort weiter |
 | **Schritt für Schritt** | hält nach jedem Schritt an, weiter mit **Weiter** (Demo-GUI), am Handy oder mit **L3** am Controller |
 
-Start: **real Schritt für Schritt, Sim am Stück** (`G1_SEQUENCE_MODE=auto|step`).
+Start: **Schritt für Schritt, in Sim und real** (`G1_SEQUENCE_MODE=auto|step`).
 Der Umschalter gilt für Demo-GUI, Handy und Controller gemeinsam und wirkt
 auch während eines Ablaufs ab dem nächsten Schritt; so hält man einen Ablauf
 „am Stück“ an.

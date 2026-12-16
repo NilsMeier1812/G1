@@ -11,7 +11,8 @@ RUN apt-get update && apt-get install -y \
     libxcb-render-util0 libxcb-cursor0 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install mujoco pygame numpy
+# Versionen fest (Nils, 10.12.2026): MuJoCo wie am Referenz-PC gemessen
+RUN pip3 install "mujoco==3.16.0" pygame numpy
 
 RUN git clone https://github.com/lnotspotl/unitree_sdk2_python.git \
  && cd unitree_sdk2_python \

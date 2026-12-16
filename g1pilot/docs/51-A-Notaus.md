@@ -39,9 +39,9 @@ Seit 2026-12-03 wie am echten G1 getrennt:
 - **Voll-Notaus:** ganzer Roboter weich (DAMP), er fällt um. »Roboter
   zurücksetzen« stellt ihn wieder auf
   ([40-A-Simulation.md](40-A-Simulation.md#nur-in-der-sim)).
-- **Sicherheitsnetz:** Kommt der Roboter nach dem NOT-HALT nicht zum Stehen
-  (alte Lauf-Policy `g1_wholebody` mit schlaffen Armen ab etwa 0,7 m/s), geht
-  er nach insgesamt 4 s Policy in DAMP, statt weiterzulaufen.
+- **Kein automatischer Voll-Notaus:** Der NOT-HALT geht nie von selbst in
+  DAMP, auch wenn der Roboter länger zum Stehen braucht. DAMP gibt es nur über
+  den Voll-Notaus.
 
 Altes Verhalten (NOT-HALT = DAMP) wie real mit `G1_ESTOP_DAMP_LEGS=1`.
 
