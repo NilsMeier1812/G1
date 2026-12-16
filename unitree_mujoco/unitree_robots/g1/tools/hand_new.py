@@ -300,7 +300,7 @@ def build_wizard(initial=None):
                                  QLineEdit, QPushButton, QScrollArea,
                                  QSizePolicy, QVBoxLayout, QWidget)
 
-    from g1pilot.utils import msgbox
+    from corvis.utils import msgbox
     from start_gui import theme as T
     from start_gui import widgets as W
 

@@ -19,7 +19,7 @@ Dieses Skript erzeugt die kombinierte Szene  unitree_robots/g1/scene_env_<name>.
 umgerechnet, damit sie auf dem Host UND im read-only gemounteten Docker-Container
 stimmen.
 
-Hindernis vs. Greif-Objekt (fuer Nav/IK, siehe g1pilot/docs/31-T-Navigation.md):
+Hindernis vs. Greif-Objekt (fuer Nav/IK, siehe corvis/docs/31-T-Navigation.md):
 Klassifikation per Namenskonvention -- ein Objekt-Name, der mit "grasp_"
 beginnt, wird HIER automatisch von einem statischen <geom> in einen FREIEN
 Koerper umgewandelt (<body><freejoint/><geom/></body>): nur so kann MuJoCo es
@@ -27,7 +27,7 @@ beim Anfassen/Greifen bewegen (Masse/Traegheit werden von MuJoCo automatisch
 aus Geometrie + Default-Dichte berechnet). Alle anderen Objekte bleiben
 statische Hindernisse. Dieselbe Namenskonvention wird von
 unitree_mujoco/simulate_python/scene_objects.py (Sim-Seite) und
-g1pilot/g1pilot/navigation/scene_bridge.py (ROS-Seite) verwendet.
+corvis/corvis/navigation/scene_bridge.py (ROS-Seite) verwendet.
 
 Aufruf:
     python3 build_env_scene.py --env scenes/warehouse.xml

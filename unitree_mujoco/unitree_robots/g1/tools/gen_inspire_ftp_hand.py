@@ -4,7 +4,7 @@
 # Reihenfolge (muss mit bridge/inspire_hand/robot_state uebereinstimmen).
 import os, math, re, xml.etree.ElementTree as ET
 import pathlib; REPO=str(pathlib.Path(__file__).resolve().parents[4])
-URDF=os.path.join(REPO,"g1pilot/description_files/urdf/g1_29dof_inspire_ftp.urdf")
+URDF=os.path.join(REPO,"corvis/description_files/urdf/g1_29dof_inspire_ftp.urdf")
 BASE=os.path.join(REPO,"unitree_mujoco/unitree_robots/g1/g1_29dof.xml")
 OUT =os.path.join(REPO,"unitree_mujoco/unitree_robots/g1/g1_29dof_inspire_ftp.xml")
 

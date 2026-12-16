@@ -4,7 +4,7 @@ Die beiden eigenstaendigen Skripte, die VOR der Sim-Integration die echten
 Inspire RH56DFTP-2 Haende per **Modbus TCP** angesteuert haben (vom Branch
 `reference/ftp_hand_controll` uebernommen, Commit 78337ea). Sie werden hier
 **nicht ausgefuehrt** — sie sind die verbindliche Referenz fuer das
-`InspireModbusBackend` in `g1pilot/g1pilot/manipulation/inspire_ftp/`.
+`InspireModbusBackend` in `corvis/corvis/manipulation/inspire_ftp/`.
 
 | Datei | Zweck |
 |-------|-------|
@@ -18,7 +18,7 @@ Inspire RH56DFTP-2 Haende per **Modbus TCP** angesteuert haben (vom Branch
 - **Register (direkte Adressen, NICHT durch 2 teilen):**
   `angleSet=1486`, `forceSet=1498`, `speedSet=1522`, `angleAct=1546`,
   `forceAct=1582` (je 6x int16). Taktil: Register 3000–5123 (Zonen-Tabelle in
-  `g1pilot/.../inspire_ftp/tactile.py`, dort bereits uebernommen).
+  `corvis/.../inspire_ftp/tactile.py`, dort bereits uebernommen).
 - **Konventionen:** Winkel 0..1000 (1000=offen), `-1` = halten (als `0xFFFF`
   schreiben); forceAct in Gramm (-4000..4000, `-1` als 0 werten);
   FC03 lesen (max. 125 Register/Chunk), FC16 schreiben; beim Verbinden
@@ -26,4 +26,4 @@ Inspire RH56DFTP-2 Haende per **Modbus TCP** angesteuert haben (vom Branch
 
 Die urspruenglichen Browser-GUIs (`*.html`) und die Screenshots der
 Original-README sind entfernt (2026-11-04); die Handsteuerung steckt in der
-Demo-GUI (`g1pilot/teleoperation/hand_panel.py`).
+Demo-GUI (`corvis/teleoperation/hand_panel.py`).

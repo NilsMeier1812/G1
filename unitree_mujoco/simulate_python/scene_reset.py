@@ -9,7 +9,7 @@ sein Loco-Zustand und die Arm-Steuerung laufen unveraendert weiter.
 
 Warum UDP statt ROS-Topic? Wie bei push_listener.py/grasp_box.py: der
 MuJoCo-Container hat KEIN ROS. Der Streamdeck-Button "RESET SCENE" (ROS, im
-g1pilot-Container) wird von scene_bridge auf ein UDP-Datagramm an
+corvis-Container) wird von scene_bridge auf ein UDP-Datagramm an
 127.0.0.1:<port> abgebildet (beide Container: network_mode host -> Loopback).
 Von Hand:  echo reset | nc -u -w0 127.0.0.1 47903
 

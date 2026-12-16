@@ -3,7 +3,7 @@
 scene_state_publisher.py — sendet die Umgebungs-Objekte (Hindernisse + greif-
 bare Objekte) periodisch per UDP an den ROS-Container, damit sie dort in RViz
 angezeigt und von Nav/IK als Kollisionsgeometrie genutzt werden koennen (siehe
-g1pilot/g1pilot/navigation/scene_bridge.py, der Empfaenger).
+corvis/corvis/navigation/scene_bridge.py, der Empfaenger).
 
 Warum UDP statt ROS-Topic? Wie bei push_listener.py/grasp_box.py: der MuJoCo-
 Container hat KEIN ROS. Beide Container laufen mit network_mode: host ->
