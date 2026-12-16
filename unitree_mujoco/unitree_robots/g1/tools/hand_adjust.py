@@ -46,7 +46,7 @@ SLIDERS = (("Versatz x (raus)", "mm", 0, 60.0, 0.5),
 
 
 # ══════════════════════════════════════════════════════════════════════
-# Mathe (ohne GUI, getestet in g1pilot/test/test_hand_profile.py)
+# Mathe (ohne GUI, getestet in corvis/test/test_hand_profile.py)
 # ══════════════════════════════════════════════════════════════════════
 def hand_frame(side):
     """Spalten (out, palm, quer) des Hand-Frames im wrist_yaw_link-Frame."""

@@ -12,7 +12,7 @@ Helfer-Skripte.
 
 > **Zentraler Umgebungs-Ordner:** `scene_editor/scenes/`. Alles, was hier als
 > `*.xml` liegt, ist die Liste der Umgebungen – waehlbar **im Editor**
-> (`./launch.sh`) UND **beim G1-Start** (`g1pilot/start.sh`, Sim). Eine neue
+> (`./launch.sh`) UND **beim G1-Start** (`corvis/start.sh`, Sim). Eine neue
 > Umgebung im Editor unter `scenes/` speichern reicht, damit sie an beiden
 > Stellen auftaucht.
 
@@ -32,7 +32,7 @@ Generator sie beim Kombinieren automatisch raus.)
 
 ### Hindernis vs. Greif-Objekt (fuer Nav/IK)
 
-Objekte werden nach RViz uebertragen (siehe `g1pilot/docs/31-T-Navigation.md`) und dort
+Objekte werden nach RViz uebertragen (siehe `corvis/docs/31-T-Navigation.md`) und dort
 in zwei Klassen unterschieden — **Hindernis** (der Arm weicht aus) und
 **Greif-Objekt** (die Hand darf ran, das Objekt bewegt sich beim Anfassen mit).
 Klassifikation per **Namenskonvention**: benennst du ein Objekt mit dem
@@ -103,7 +103,7 @@ ausgeblendet, rot):
 - Behelfe wie die frueheren Quader-Rippen an der kleinen KLT (Anbauteile
   `<grasp-Name>__...`) sind fuer KLT-Kisten nicht mehr noetig: die Haken-Hand
   greift unter die Schuerze der Grifftasche, auch 90 Grad gedreht mit der
-  Lippe von unten in der Tasche (Test `g1pilot/test/test_grasp_collision.py`). Anbauteile funktionieren weiter.
+  Lippe von unten in der Tasche (Test `corvis/test/test_grasp_collision.py`). Anbauteile funktionieren weiter.
 
 ---
 
@@ -127,7 +127,7 @@ scene_editor/
     └── scene_env_<name>.xml     # auto-generiert bei Umgebungs-Auswahl (start.sh)
 ```
 
-**Umgebung im G1-Sim laden:** `g1pilot/start.sh` (Sim) fragt jetzt „Welche
+**Umgebung im G1-Sim laden:** `corvis/start.sh` (Sim) fragt jetzt „Welche
 Umgebung laden?" und listet alle `scenes/*.xml` auf – der G1 wird unveraendert
 hineingeladen (siehe Abschnitt 4).
 
@@ -145,7 +145,7 @@ Außerdem `python3-venv`. Ohne das Paket
 bricht `python3 -m venv` mit `No module named 'ensurepip'` ab und
 hinterlässt ein `.venv` ohne `pip`. `setup.sh` lädt die Pakete von PyPI,
 braucht also Internet (unter WSL2 mit VPN siehe
-[WSL2-Netzwerk](../../g1pilot/docs/01-A-Installation.md#wsl2-netzwerk-vpn-uni-wlan-roboter)).
+[WSL2-Netzwerk](../../corvis/docs/01-A-Installation.md#wsl2-netzwerk-vpn-uni-wlan-roboter)).
 
 ```bash
 sudo apt install -y python3-venv
@@ -183,7 +183,7 @@ Das listet **alle Umgebungen nummeriert** auf (aus dem zentralen Ordner
 ```
 =================== MuJoCo Scene Editor ===================
 Umgebungen in scene_editor/scenes/
-(dieselben, die auch beim G1-Start via g1pilot/start.sh waehlbar sind)
+(dieselben, die auch beim G1-Start via corvis/start.sh waehlbar sind)
 ----------------------------------------------------------
     1) environment_starter
     2) kueche
@@ -288,7 +288,7 @@ Box/Zylinder/Kugel-Masse). Dafuer gibt es den ergaenzten Ordner
 ## 4. Umgebung im G1-Sim laden (der Hauptweg)
 
 Der G1 bleibt **immer gleich** – du waehlst beim Start nur die Umgebung, und
-der Roboter wird unveraendert hineingeladen. Beim G1-Start (`g1pilot/start.sh`,
+der Roboter wird unveraendert hineingeladen. Beim G1-Start (`corvis/start.sh`,
 Sim-Modus) kommt jetzt die Frage:
 
 ```
@@ -407,7 +407,7 @@ Mehr dazu in `meshes/README.md`.
   "import trimesh, vhacdx"` sollte ohne Fehler laufen; sonst `./setup.sh`
   erneut ausfuehren (braucht genug freien Diskspeicher!) und danach die
   betroffene(n) Szene(n) neu bauen (`python3 build_env_scene.py --env
-  scenes/<name>.xml`, oder einfach `g1pilot/start.sh` neu starten).
+  scenes/<name>.xml`, oder einfach `corvis/start.sh` neu starten).
 - **Objekte rutschen ueber lange Zeit vom Tisch / liegen sichtbar ueber der
   Platte** – die V-HACD-Huellen sind voxelbasiert (bei einem 5 m breiten
   Arbeitsplatz ~4 cm pro Voxel) und stehen ueber der echten Tischplatte, mit

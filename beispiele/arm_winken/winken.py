@@ -3,12 +3,12 @@
 """
 winken.py -- Beispielprojekt fuer die Erweiterbarkeit des G1-Stacks.
 
-Ein eigenstaendiges Programm AUSSERHALB von g1pilot/, das nur ueber die
-dokumentierte Arm-Schnittstelle (HTTP/JSON, g1pilot/docs/21-A-Arm-API.md)
+Ein eigenstaendiges Programm AUSSERHALB von corvis/, das nur ueber die
+dokumentierte Arm-Schnittstelle (HTTP/JSON, corvis/docs/21-A-Arm-API.md)
 eine Armbewegung ausloest: der rechte Arm hebt sich, winkt zweimal mit dem
 Ellbogen und kehrt in die Ausgangsstellung zurueck.
 
-Nur Python-Standardbibliothek, kein ROS, kein Import aus g1pilot.
+Nur Python-Standardbibliothek, kein ROS, kein Import aus corvis.
 Sicherheitsgates (NOT-HALT, Arme uebernommen, Kollision, Grenzen) gelten
 unveraendert -- sie liegen im arm_controller, nicht hier.
 

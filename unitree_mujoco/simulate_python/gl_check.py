@@ -1,7 +1,7 @@
 """OpenGL-Renderer pruefen: warnt laut, wenn der MuJoCo-Viewer auf der CPU rendert.
 
 Bekommt der Container keine GPU (z.B. NVIDIA ohne Container Toolkit, siehe
-g1pilot/docker/check_gpu.sh), faellt Mesa still auf llvmpipe zurueck. Die Sim
+corvis/docker/check_gpu.sh), faellt Mesa still auf llvmpipe zurueck. Die Sim
 laeuft dann mit wenigen FPS, und das CPU-Rendering nimmt Physik + Reglern die
 Kerne weg. Diese Pruefung faengt JEDE Ursache ab, nicht nur das fehlende Toolkit.
 
@@ -46,7 +46,7 @@ def check_gl_renderer():
             f"\n{bar}\n"
             f"[gpu] WARNUNG: MuJoCo rendert auf der CPU ({renderer})!\n"
             f"      Der Container hat keinen GPU-Zugriff -> niedrige FPS, CPU fehlt\n"
-            f"      Physik und Reglern. Ursache pruefen: bash g1pilot/docker/check_gpu.sh\n"
+            f"      Physik und Reglern. Ursache pruefen: bash corvis/docker/check_gpu.sh\n"
             f"      (haeufigster Grund: NVIDIA-GPU ohne NVIDIA Container Toolkit)\n"
             f"{bar}\n",
             flush=True,

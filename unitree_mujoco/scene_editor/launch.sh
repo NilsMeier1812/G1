@@ -3,7 +3,7 @@
 # Starter fuer den mujoco-scene-editor und den MuJoCo-Viewer.
 #
 # Zentraler Umgebungs-Ordner:  scene_editor/scenes/
-#   -> Dieselben Umgebungen sind hier UND beim G1-Start (g1pilot/start.sh)
+#   -> Dieselben Umgebungen sind hier UND beim G1-Start (corvis/start.sh)
 #      waehlbar. Neue Umgebungen einfach im Editor unter scenes/ speichern.
 #
 # Ohne Argument -> interaktives Menue: listet alle Umgebungen nummeriert auf;
@@ -75,7 +75,7 @@ menu() {
   echo ""
   echo "=================== MuJoCo Scene Editor ==================="
   echo "Umgebungen in scene_editor/${SCENES_DIR}/"
-  echo "(dieselben, die auch beim G1-Start via g1pilot/start.sh waehlbar sind)"
+  echo "(dieselben, die auch beim G1-Start via corvis/start.sh waehlbar sind)"
   echo "----------------------------------------------------------"
   if [[ ${#ENVS[@]} -eq 0 ]]; then
     echo "   (noch keine Umgebungen - waehle 'n' fuer eine neue)"

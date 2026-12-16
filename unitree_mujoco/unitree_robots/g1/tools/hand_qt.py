@@ -1,9 +1,9 @@
 """Gemeinsame Qt-Basis der Hand-Werkzeuge (Neue Hand anlegen, Hand einpassen).
 
-Gleiches Aussehen wie das Startmenue: Farben/Stylesheet aus g1pilot/start_gui/
-theme.py, Bausteine aus start_gui/widgets.py, Icons aus g1pilot/utils/ui_icons.py
+Gleiches Aussehen wie das Startmenue: Farben/Stylesheet aus corvis/start_gui/
+theme.py, Bausteine aus start_gui/widgets.py, Icons aus corvis/utils/ui_icons.py
 (Lucide-SVG, keine Emojis). Die Werkzeuge liegen im selben Repo, darum wird
-g1pilot/ einfach auf sys.path gelegt.
+corvis/ einfach auf sys.path gelegt.
 
 MuJoCo-Fenster (GLFW) und Qt laufen weiterhin in GETRENNTEN Prozessen: beide
 greifen sonst aus zwei Threads auf X11 zu (eingefrorenes Bild, "X Error").
@@ -16,11 +16,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]                       # .../G1
-G1PILOT_DIR = REPO / "g1pilot"
-APP_ICON = G1PILOT_DIR / "resource" / "icons" / "g1_start.png"
+CORVIS_DIR = REPO / "corvis"
+APP_ICON = CORVIS_DIR / "resource" / "icons" / "g1_start.png"
 
-if str(G1PILOT_DIR) not in sys.path:
-    sys.path.insert(0, str(G1PILOT_DIR))
+if str(CORVIS_DIR) not in sys.path:
+    sys.path.insert(0, str(CORVIS_DIR))
 
 QT_MISSING = ("PyQt6 fehlt fuer {py}. Einmalig: {py} -m pip install 'PyQt6>=6.4' "
               "(hand_tool.sh macht das im Szenen-Editor-venv selbst).")

@@ -11,7 +11,7 @@
 #   ./hand_tool.sh preview <profil>     Vorschau; hand.yaml speichern = neu laden
 #   ./hand_tool.sh snapshot <profil> [bild.png]   Vorschau als Bild
 #
-# Anleitung: g1pilot/docs/25-A-Eigene-Haende.md
+# Anleitung: corvis/docs/25-A-Eigene-Haende.md
 # =====================================================================
 set -euo pipefail
 cd "$(dirname "$0")"

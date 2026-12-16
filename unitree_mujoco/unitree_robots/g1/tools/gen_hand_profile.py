@@ -9,8 +9,8 @@ Laufzeit braucht niemand trimesh):
   MuJoCo  unitree_robots/g1/g1_29dof_hand_<profil>.xml     Roboter (Basis g1_29dof.xml)
           unitree_robots/g1/scene_hand_<profil>.xml        Szene (wie scene.xml)
           unitree_robots/g1/hands/<profil>/generated/*.stl Meshes im Handgelenk-Frame (m)
-  ROS     g1pilot/description_files/urdf/g1_29dof_hand_<profil>.urdf
-          g1pilot/description_files/meshes/hand_<profil>_*.STL
+  ROS     corvis/description_files/urdf/g1_29dof_hand_<profil>.urdf
+          corvis/description_files/meshes/hand_<profil>_*.STL
           (IK, Armplaner, Kollisions-Gate, RViz; TCP *_hand_point_contact = tcp)
   CAD     hands/flansch_referenz_{left,right}.stl          Flansch im Flansch-Frame (mm)
           hands/<profil>/generated/flansch_in_stl_{left,right}.stl
@@ -44,8 +44,8 @@ REPO = HERE.parents[3]
 HANDS_DIR = G1_DIR / "hands"
 BASE_MJCF = G1_DIR / "g1_29dof.xml"
 SCENE_TEMPLATE = G1_DIR / "scene.xml"
-URDF_DIR = REPO / "g1pilot" / "description_files" / "urdf"
-URDF_MESH_DIR = REPO / "g1pilot" / "description_files" / "meshes"
+URDF_DIR = REPO / "corvis" / "description_files" / "urdf"
+URDF_MESH_DIR = REPO / "corvis" / "description_files" / "meshes"
 BASE_URDF = URDF_DIR / "g1_29dof_inspire_ftp.urdf"
 WRIST_MESH = G1_DIR / "meshes" / "{side}_wrist_yaw_link.STL"
 
@@ -403,7 +403,7 @@ def write_urdf(p, side_data):
         ET.SubElement(vis, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
         geo = ET.SubElement(vis, "geometry")
         ET.SubElement(geo, "mesh", {
-            "filename": f"package://g1pilot/description_files/meshes/hand_{name}_{side}_visual.STL"})
+            "filename": f"package://corvis/description_files/meshes/hand_{name}_{side}_visual.STL"})
         mat = ET.SubElement(vis, "material", {"name": f"hand_{name}"})
         ET.SubElement(mat, "color", {"rgba": _fmt(*p["color"])})
         for i in range(sd["n_col"]):
@@ -411,7 +411,7 @@ def write_urdf(p, side_data):
             ET.SubElement(col, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
             geo = ET.SubElement(col, "geometry")
             ET.SubElement(geo, "mesh", {
-                "filename": f"package://g1pilot/description_files/meshes/hand_{name}_{side}_col_{i:02d}.STL"})
+                "filename": f"package://corvis/description_files/meshes/hand_{name}_{side}_col_{i:02d}.STL"})
         j = ET.SubElement(root, "joint", {"name": f"{side}_hand_tool_joint", "type": "fixed"})
         ET.SubElement(j, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
         ET.SubElement(j, "parent", {"link": f"{side}_wrist_yaw_link"})

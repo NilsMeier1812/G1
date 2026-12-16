@@ -17,5 +17,5 @@ cd ../tools
 ./hand_tool.sh build haken        # nur neu erzeugen
 ```
 
-Anleitung: [g1pilot/docs/25-A-Eigene-Haende.md](../../../../g1pilot/docs/25-A-Eigene-Haende.md),
-Technik: [25-T](../../../../g1pilot/docs/25-T-Eigene-Haende.md).
+Anleitung: [corvis/docs/25-A-Eigene-Haende.md](../../../../corvis/docs/25-A-Eigene-Haende.md),
+Technik: [25-T](../../../../corvis/docs/25-T-Eigene-Haende.md).
