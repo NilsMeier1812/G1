@@ -32,7 +32,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, *, check_docker: bool = True, auto_thumbs: bool = True):
         super().__init__()
-        self.setWindowTitle("G1 — Startmenü")
+        self.setWindowTitle("G1-CORVIS — Startmenü")
         self.resize(1040, 860)
         self.setMinimumSize(720, 600)
         self._check_docker = check_docker
@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(view)
         self.stack.setCurrentWidget(view)
         self._current = view
-        self.setWindowTitle(f"G1 — {getattr(view, 'view_title', 'Startmenü')}")
+        self.setWindowTitle(f"G1-CORVIS — {getattr(view, 'view_title', 'Startmenü')}")
         if old is not None and getattr(old, "ephemeral", False):
             self.stack.removeWidget(old)
             old.deleteLater()

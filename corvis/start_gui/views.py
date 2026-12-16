@@ -949,11 +949,15 @@ class MenuView(QWidget):
         head = QHBoxLayout()
         col = QVBoxLayout()
         col.setSpacing(2)
-        h = label("G1 Robot Control", "h1")
+        h = label("G1-CORVIS", "h1")
         f = h.font()
         f.setPointSizeF(22)
         h.setFont(f)
         col.addWidget(h)
+        # Langform des Namens: das Startmenue ist die erste Stelle, an der ein
+        # neuer Nutzer G1-CORVIS sieht (Nils 16.12.).
+        col.addWidget(label("Control of Real and Virtual Systems", "sub"))
+        col.addSpacing(8)
         col.addWidget(label("Was soll gestartet werden?", "sub"))
         head.addLayout(col, 1)
         head.addWidget(button("Dokumentation", "ghost", lambda: app.open_doc(""),

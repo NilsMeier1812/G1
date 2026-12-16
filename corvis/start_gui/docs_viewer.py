@@ -141,7 +141,7 @@ class DocsWindow(QWidget):
 
     def __init__(self, open_external=None, docs_dir: Path = core.DOCS_DIR):
         super().__init__()
-        self.setWindowTitle("G1 — Dokumentation")
+        self.setWindowTitle("G1-CORVIS — Dokumentation")
         self.resize(1180, 820)
         self._docs_dir = docs_dir
         self._open_external = open_external or (lambda p: core.open_path(p))
@@ -309,7 +309,7 @@ class DocsWindow(QWidget):
                                                        self.view.viewport().width() - 70)))
             self._current = path
             self.title_lbl.setText(core.doc_title(path))
-            self.setWindowTitle(f"G1 — Doku — {path.name}")
+            self.setWindowTitle(f"G1-CORVIS — Doku — {path.name}")
             it = self._items.get(path)
             if it is not None:
                 self.tree.blockSignals(True)
