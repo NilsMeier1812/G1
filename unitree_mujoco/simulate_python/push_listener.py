@@ -8,7 +8,7 @@ Richtung auf einen Koerper (Default: torso_link) auf — so laesst sich pruefen,
 wie gut der Balancer eine Stoerung ausgleicht.
 
 Warum UDP statt ROS-Topic? Der MuJoCo-Container hat KEIN ROS (nur mujoco +
-Unitree-DDS). Der Streamdeck-Button (ROS, im g1pilot-Container) wird von
+Unitree-DDS). Der Streamdeck-Button (ROS, im corvis-Container) wird von
 loco_sim auf ein UDP-Datagramm an 127.0.0.1:<port> abgebildet. Beide Container
 laufen im network_mode: host -> Loopback verbindet sie ohne DDS-IDL/ROS hier.
 

@@ -8,7 +8,7 @@ _INSPIRE = str(os.environ.get("G1_INSPIRE_HANDS", "")).strip().lower() in ("1", 
 # Hand-Profil (Env G1_HANDS): inspire | rubber | <eigenes Profil> aus
 # unitree_robots/g1/hands/<profil>/ (z. B. "haken", erzeugt von
 # tools/gen_hand_profile.py -> scene_hand_<profil>.xml). Leer = altes Verhalten
-# ueber G1_INSPIRE_HANDS. Gleiche Regel wie g1pilot/utils/hand_profile.py.
+# ueber G1_INSPIRE_HANDS. Gleiche Regel wie corvis/utils/hand_profile.py.
 HAND_PROFILE = os.environ.get("G1_HANDS", "").strip().lower()
 if HAND_PROFILE in ("inspire", "rubber"):
     _INSPIRE = HAND_PROFILE == "inspire"
@@ -134,7 +134,7 @@ HOLD_BASE_DAMPING = 80.0
 # === LOCO STARTUP HOLD ===
 # Nur im "off"-Modus (freie Basis, Loco-Betrieb): haelt Beine+Taille (Motor 0..14)
 # in einer Standpose, SOLANGE noch KEIN Loco-Controller auf rt/lowcmd kommandiert
-# hat. Ueberbrueckt das Startfenster (MuJoCo steppt sofort, der g1pilot-Container
+# hat. Ueberbrueckt das Startfenster (MuJoCo steppt sofort, der corvis-Container
 # braucht aber erst colcon build + Launch, bis loco_sim verbunden ist) — sonst
 # faellt der Roboter bei freier Basis um, bevor man START BALANCING druecken kann.
 # Sobald das erste rt/lowcmd ankommt, uebernimmt der Regler nahtlos (der Hold ist
@@ -192,7 +192,7 @@ LOCO_RESET_PELVIS_Z = None
 # Sendet die Umgebungs-Objekte (Hindernisse + greifbare Objekte) periodisch per
 # UDP an den ROS-Container (scene_bridge liest sie und baut daraus /scene_markers
 # fuer RViz, den Nav-Planer und das IK-Kollisions-Gate). Details: siehe
-# scene_state_publisher.py. Port MUSS mit g1pilot/g1pilot/navigation/
+# scene_state_publisher.py. Port MUSS mit corvis/corvis/navigation/
 # scene_bridge.py uebereinstimmen -- docker-compose.yml setzt SIM_SCENE_PORT in
 # BEIDEN Containern auf denselben Wert.
 SCENE_ENABLE = _env_truthy("SCENE_ENABLE", True)

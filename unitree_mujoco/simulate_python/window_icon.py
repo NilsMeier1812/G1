@@ -7,7 +7,7 @@ setzt prepare_env() RESOURCE_NAME, das GLFW als WM_CLASS-Instanz nimmt.
 
 Rein kosmetisch: jeder Fehler (kein X11, keine libX11, Fenster nicht
 gefunden) wird still ignoriert, die Simulation laeuft unveraendert weiter.
-Icon-Quelle: g1pilot/resource/icons/g1_mujoco.svg (PNG hier als Kopie, weil
+Icon-Quelle: corvis/resource/icons/g1_mujoco.svg (PNG hier als Kopie, weil
 der mujoco-sim-Container nur unitree_mujoco/ sieht).
 """
 import ctypes

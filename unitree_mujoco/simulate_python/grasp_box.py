@@ -9,7 +9,7 @@ Koerper hinzufuegen — aber Kollision und Sichtbarkeit eines vorhandenen Geoms 
 umschalten. Genau das macht dieser Listener.
 
 Warum UDP statt ROS-Topic? Wie bei push_listener.py: der MuJoCo-Container hat KEIN ROS.
-Der Streamdeck-Button (ROS, im g1pilot-Container) wird von loco_sim auf ein UDP-Datagramm
+Der Streamdeck-Button (ROS, im corvis-Container) wird von loco_sim auf ein UDP-Datagramm
 an 127.0.0.1:<port> abgebildet (beide Container: network_mode host -> Loopback).
 
 Protokoll: ein UDP-Datagramm schaltet die Box. Payload "on"/"1"/"an" -> AN,

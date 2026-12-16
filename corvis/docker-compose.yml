@@ -1,0 +1,276 @@
+# ══════════════════════════════════════════════════════════════════════
+# G1-CORVIS Universal Docker-Compose
+# Sim:  G1_SIM_MODE=true docker compose --profile sim up
+# Real: G1_SIM_MODE=false docker compose --profile real up
+# ══════════════════════════════════════════════════════════════════════
+
+
+# ── Gemeinsame Basis-Konfiguration für G1-CORVIS Container ────────────
+# build/image setzt jeder Service selbst (Dockerfile.sim bzw. Dockerfile.real).
+x-corvis-base: &corvis-base
+  network_mode: host         # KRITISCH: DDS braucht Host-Netzwerk!
+  volumes:
+    - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    - .:/ros2_ws/src/corvis:rw   # Live-Code in den colcon-Workspace mounten
+  stdin_open: true
+  tty: true
+  restart: "no"          # interaktiv: bei Fehler NICHT endlos im Hintergrund neustarten
+
+services:
+
+  # ══════════════════════════════════════════════════════════════════
+  # SIMULATION SERVICES (nur bei --profile sim)
+  # ══════════════════════════════════════════════════════════════════
+
+  mujoco-sim:
+    # ── MuJoCo G1 Simulator ────────────────────────────────────────
+    profiles: ["sim"]
+    build:
+      context: ..
+      dockerfile: corvis/docker/Dockerfile.mujoco
+    image: corvis-mujoco:v1.0
+    network_mode: host
+    environment:
+      - DISPLAY=${DISPLAY}
+      - MUJOCO_GL=glfw
+      # weld = Arm-only (Basis fix), off = Loco-Modus (Basis frei). Siehe run_sim_loco.sh.
+      - HOLD_BASE_MODE=${HOLD_BASE_MODE:-weld}
+      # Sim-Tempo (1.0 = Echtzeit, <1 = Zeitlupe). Im Lockstep die Obergrenze
+      # der Geschwindigkeit (langsame PCs laufen ohnehin langsamer).
+      - SIM_REALTIME_FACTOR=${SIM_REALTIME_FACTOR:-1.0}
+      # Lockstep: deterministische Regelrate (decimation Physikschritte pro
+      # rt/lowcmd). run_sim_loco.sh setzt 1 -> garantierte 50 Hz fuer die Policy.
+      - SIM_LOCKSTEP=${SIM_LOCKSTEP:-1}
+      # Inspire-FTP-Haende laden (1) statt Rubber-Hand. config.py waehlt die Scene.
+      - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
+      # Hand-Profil (inspire | rubber | eigenes Profil aus unitree_robots/g1/hands/,
+      # z. B. haken). Gewinnt vor G1_INSPIRE_HANDS; config.py waehlt die Scene.
+      - G1_HANDS=${G1_HANDS:-}
+      # Diagnose: 1 = loco_sim loggt alle ~2 s Regeltakt/Neigung/Kommando (sonst nur bei Auffaelligkeit).
+      - G1_LOCO_DEBUG=${G1_LOCO_DEBUG:-0}
+      # Umgebung: G1 bleibt gleich, nur die Welt wechselt. Leer/"default" =
+      # bisheriges Terrain (scene.xml). Sonst laedt config.py die von start.sh
+      # erzeugte kombinierte Szene scene_env_<G1_ENV>.xml. Siehe scene_editor/.
+      - G1_ENV=${G1_ENV:-}
+      # Szenen-Bruecke (Umgebungs-Objekte -> RViz/Nav/IK, siehe corvis/docs/31-T-Navigation.md):
+      # UDP-Port MUSS mit corvis-sim uebereinstimmen (unten dieselbe Variable).
+      - SIM_SCENE_PORT=${SIM_SCENE_PORT:-47902}
+      # Messwerkzeug V4 (docs/71-A-Echtzeitfaktor.md): 1 = Sim-Zeit in rt/lowstate.tick. Standard aus.
+      - G1_EVAL_SIM_TIME=${G1_EVAL_SIM_TIME:-0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ../unitree_mujoco:/unitree_mujoco:ro   # Mountet dein lokales Repo!
+    command: >
+      bash -c "cd /unitree_mujoco/simulate_python &&
+               python3 unitree_mujoco.py"
+    restart: "no"          # bei X11-/GLFW-Fehler nicht endlos neustarten
+    tty: true
+
+  corvis-sim:
+    # ── G1-CORVIS im Simulations-Modus ───────────────────────────────
+    profiles: ["sim"]
+    <<: *corvis-base
+    # Schlankes Sim-Image: nur rviz2/pin/tf2/cyclonedds/sdk.
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sim
+    image: corvis-sim:v1.1.0
+    # Handy-Zugang: Dockers AppArmor-Profil »docker-default« verbietet jeden System-D-Bus-Aufruf
+    # (journalctl: apparmor="DENIED" ... member="Hello"), BlueZ ist dann unerreichbar.
+    # Das Start-Fenster setzt G1_SIM_APPARMOR=unconfined mit der Demo-GUI (Handy-Knopf),
+    # mit dem Streamdeck bleibt das Profil wie bisher. Der Real-Container ist privileged und betrifft das nicht.
+    security_opt:
+      - apparmor=${G1_SIM_APPARMOR:-docker-default}
+    environment:
+      - DISPLAY=${DISPLAY}
+      - G1_SIM_MODE=true          # ← Aktiviert Simulation in Python-Code
+      # ROS-Graph-Domain MUSS sich von der Unitree-DDS-Domain (1 im Sim)
+      # unterscheiden, sonst kollidieren rmw_cyclonedds und unitree_sdk2py
+      # im selben Prozess (robot_state crasht: "create domain error").
+      - ROS_DOMAIN_ID=0
+      # KRITISCH: ROS auf CycloneDDS zwingen. Sonst nimmt Humble den Default
+      # (FastDDS), der die cyclonedds.xml IGNORIERT und SPDP-Multicast auf ALLEN
+      # Interfaces (inkl. WLAN) macht -> flutet wlanX, crasht z.B. iwlwifi-Firmware.
+      # Mit CycloneDDS greift /etc/cyclonedds.xml (nur lo, Multicast aus, Peer 127.0.0.1).
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+      # Nur fuer die loco_sim-Timing-Diagnose: gleicher Wert wie bei mujoco-sim,
+      # damit die effektive Sim-Zeit-Rate (wall_hz/factor) korrekt geloggt wird.
+      - SIM_REALTIME_FACTOR=${SIM_REALTIME_FACTOR:-1.0}
+      # Lockstep: loco_sim taktet dann auf den rt/lowstate-Eingang (ein Kommando
+      # pro State) statt auf die Wall-Clock. MUSS zum mujoco-sim-Wert passen.
+      - SIM_LOCKSTEP=${SIM_LOCKSTEP:-1}
+      # NOT-HALT in der Sim wie real (Beine stehen weiter); 1 = alt: DAMP.
+      - G1_ESTOP_DAMP_LEGS=${G1_ESTOP_DAMP_LEGS:-0}
+      # Start-Menue (start.sh): RViz mitstarten? bringup_sim.launch.py liest das.
+      - USE_RVIZ=${USE_RVIZ:-false}
+      # Inspire-Haende: bringup_sim.launch.py startet dann inspire_hand und setzt
+      # robot_state publish_hand_joints:=false (sonst doppelte Finger-/joint_states).
+      - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
+      # Hand-Profil: eigenes URDF fuer IK/Planer/RViz, z. B. haken. Gilt auch im
+      # Real-Service (dort ohne Rueckfall auf Inspire, siehe unten).
+      - G1_HANDS=${G1_HANDS:-}
+      # Bezug der Controller-/GUI-Jogs (command | start | tf), siehe Real-Service.
+      - G1_JOG_REFERENCE=${G1_JOG_REFERENCE:-command}
+      # Navigation (corvis-Ansatz) in der Sim mitstarten: dijkstra_planner +
+      # nav2point + Sim-Glue (sim_localization, joy_to_cmdvel). Siehe corvis/docs/31-A-Navigation.md.
+      - G1_ENABLE_NAV=${G1_ENABLE_NAV:-0}
+      # Lauf-Policy von loco_sim (Ordner unter corvis/policies), im Startmenue
+      # waehlbar: g1_wholebody (Default, alt) | agile_velocity_g1 |
+      # agile_velocity_height_g1. Siehe corvis/docs/30-T-Stehen-und-Gehen.md.
+      - G1_WALK_POLICY=${G1_WALK_POLICY:-g1_wholebody}
+      # Bedienoberflaeche ist immer die Demo-GUI (corvis/docs/10-A-Demo-GUI.md).
+      - G1_GUI_FULLSCREEN=${G1_GUI_FULLSCREEN:-0}
+      # Handy-Bedienung ueber Bluetooth LE (nur Demo-GUI, docs/12-A-Handy.md).
+      # 1 = Knopf »📱 Handy« in der Demo-GUI; Bluetooth startet erst beim Klick darauf.
+      # 0 = ganz aus. Adapter: hci0 = einziger Dongle (teilt
+      # sich den Funk mit dem Controller), hci1 = zweiter Dongle nur fuers Handy.
+      - G1_PHONE=${G1_PHONE:-1}
+      - G1_PHONE_BT_ADAPTER=${G1_PHONE_BT_ADAPTER:-auto}
+      - G1_PHONE_WEB_URL=${G1_PHONE_WEB_URL:-}
+      # Szenen-Bruecke (siehe corvis/docs/31-T-Navigation.md): MUSS zum mujoco-sim-Wert oben passen.
+      - SIM_SCENE_PORT=${SIM_SCENE_PORT:-47902}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - .:/ros2_ws/src/corvis:rw
+      # Scene-Editor-Meshes read-only mounten, damit RViz MESH_RESOURCE-Marker
+      # (/scene_markers, siehe scene_bridge.py) tatsaechlich laden kann -- der
+      # corvis-Container hat sonst KEINEN Zugriff auf unitree_mujoco/ (das
+      # liegt nur im mujoco-sim-Container). Fixer Pfad, den scene_bridge.py als
+      # mesh_resource_prefix-Default erwartet.
+      - ../unitree_mujoco/scene_editor/meshes:/scene_meshes:ro
+      # Robotermodell der Sim (MJCF) read-only: loco_sim rechnet daraus den
+      # Schwerpunkt fuer den Stand-Balancer (navigation/com_model.py, Parameter
+      # robot_mjcf). Fixer Pfad = loco_sim-Default.
+      - ../unitree_mujoco/unitree_robots/g1:/unitree_mujoco/unitree_robots/g1:ro
+      # Handy-Bedienung: BlueZ auf dem Host ueber den System-D-Bus + Geraeteliste
+      # der gekoppelten Handys (bleibt ueber Container-Neustarts erhalten).
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - ${HOME}/.config/corvis:/root/.config/corvis
+    command: >
+      bash -c "cd /ros2_ws &&
+               source /opt/ros/humble/setup.bash &&
+               source /ros2_ws/install/setup.bash &&
+               colcon build --packages-select corvis --symlink-install &&
+               source /ros2_ws/install/setup.bash &&
+               ros2 launch corvis bringup_sim.launch.py"
+    depends_on:
+      - mujoco-sim
+
+  # ══════════════════════════════════════════════════════════════════
+  # REAL HARDWARE SERVICES (nur bei --profile real)
+  # ══════════════════════════════════════════════════════════════════
+
+  corvis-real:
+    # ── G1-CORVIS mit echtem G1 (schlank: Arme + Haende + Unitree-Loco) ──
+    # Roboter per LAN (192.168.123.x), Haende ebenfalls im Roboter-LAN.
+    profiles: ["real"]
+    <<: *corvis-base
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.real
+    image: corvis-real:v1.2.0
+    # PS4-Controller (evdev) braucht Zugriff auf /dev/input + udev-Infos.
+    privileged: true
+    environment:
+      - DISPLAY=${DISPLAY}
+      - G1_SIM_MODE=false         # ← Echter Roboter (Unitree-DDS: Domain 0)
+      # ROS-Graph-Domain MUSS sich von der Unitree-DDS-Domain (0 auf real!)
+      # unterscheiden, sonst kollidieren rmw_cyclonedds und unitree_sdk2py im
+      # selben Prozess ("create domain error"). Spiegelbild der Sim (ROS=0/UT=1).
+      - ROS_DOMAIN_ID=1
+      # ROS auf CycloneDDS + loopback-Config zwingen (haelt den ROS-Graph vom
+      # Roboter-LAN fern; das Unitree-SDK bindet ROBOT_INTERFACE selbst).
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+      # Physisches Interface zum G1 (start.sh fragt es ab / erkennt es).
+      - ROBOT_INTERFACE=${ROBOT_INTERFACE:-eth0}
+      # RViz default AN: der rviz-Marker ist das Interface der Arm-Manipulation.
+      - USE_RVIZ=${USE_RVIZ:-true}
+      # Bedienoberflaeche ist immer die Demo-GUI (docs/10-A-Demo-GUI.md).
+      - G1_GUI_FULLSCREEN=${G1_GUI_FULLSCREEN:-0}
+      # Handy-Bedienung ueber Bluetooth LE (nur Demo-GUI, docs/12-A-Handy.md).
+      # 1 = Knopf »📱 Handy« in der Demo-GUI; Bluetooth startet erst beim Klick darauf.
+      # 0 = ganz aus. Adapter: hci0 = einziger Dongle (teilt
+      # sich den Funk mit dem Controller), hci1 = zweiter Dongle nur fuers Handy.
+      - G1_PHONE=${G1_PHONE:-1}
+      - G1_PHONE_BT_ADAPTER=${G1_PHONE_BT_ADAPTER:-auto}
+      - G1_PHONE_WEB_URL=${G1_PHONE_WEB_URL:-}
+      # Montierte Haende (Hand-Profil): inspire (Default) | rubber | eigenes
+      # Profil aus unitree_robots/g1/hands/ (z. B. haken), wie in der Sim. Bestimmt URDF fuer IK, Armplaner-
+      # Kugeln, Selbstkollisions-Gate, Schwerkraft-Feedforward und RViz. Real
+      # KEIN Rueckfall: fehlt das Profil, bricht der Start ab (start.sh + Nodes).
+      - G1_HANDS=${G1_HANDS:-inspire}
+      # Inspire-FTP-Haende (Modbus TCP im Roboter-LAN). Bei Rubber/eigenem
+      # Profil setzt start.sh 0 (keine Bridge), bringup_real erzwingt das zusaetzlich.
+      - G1_INSPIRE_HANDS=${G1_INSPIRE_HANDS:-0}
+      - G1_HAND_LEFT_HOST=${G1_HAND_LEFT_HOST:-192.168.123.210}
+      - G1_HAND_RIGHT_HOST=${G1_HAND_RIGHT_HOST:-192.168.123.211}
+      - G1_HAND_PORT=${G1_HAND_PORT:-6000}
+      # PS4-Controller-Gerätename (evdev); Bluetooth-PS4 = "Wireless Controller".
+      - JOYSTICK_NAME=${JOYSTICK_NAME:-Wireless Controller}
+      # PS4-Controller: 0 = Gehen (alter joystick -> loco_client, Deadman),
+      # 1 = Arme + Haende, KEIN Laufen (docs/11-A-Controller.md).
+      - G1_PS4_ARMS=${G1_PS4_ARMS:-0}
+      - G1_PS4_SPEED=${G1_PS4_SPEED:-Langsam}
+      - G1_PS4_MAX_SPEED=${G1_PS4_MAX_SPEED:-Normal}
+      - G1_PS4_PS_ESTOP=${G1_PS4_PS_ESTOP:-1}
+      # Bezug der Controller-/GUI-Jogs: command (Default, wie der RViz-Marker an
+      # der kommandierten Hand) | start | tf (alter Real-Stand, gemessene Hand).
+      - G1_JOG_REFERENCE=${G1_JOG_REFERENCE:-command}
+      # Controller: auto (PS4 oder Xbox) | ps4 | xbox; Xbox-NOT-HALT-Taste xbox | view.
+      - G1_CONTROLLER=${G1_CONTROLLER:-auto}
+      - G1_XBOX_PS_BUTTON=${G1_XBOX_PS_BUTTON:-xbox}
+      # Taille (Waist) halten, solange arm_sdk die Arme fuehrt (sonst kraftlos).
+      # Gains auf Hardware ungeprueft -- beim ersten Test am Seil anpassen.
+      - G1_WAIST_HOLD=${G1_WAIST_HOLD:-true}
+      - G1_WAIST_KP=${G1_WAIST_KP:-150.0}
+      - G1_WAIST_KD=${G1_WAIST_KD:-4.0}
+      # Taillen-Ziel beim Uebernehmen der Arme (Linksdrall-Test 2026-10-27):
+      # hold = eingefroren wie beim ENABLE (alt), zero = gerade auf 0,
+      # onboard = 0 und beim GEHEN fuehrt der Onboard-Regler die Taille.
+      - G1_WAIST_MODE=${G1_WAIST_MODE:-hold}
+      # NOT-HALT: Taille bleibt gehalten, Beine nur StopMove (kein Damp).
+      # Alt-Verhalten: G1_ESTOP_WAIST_HOLD=false und/oder G1_ESTOP_DAMP_LEGS=1.
+      - G1_ESTOP_WAIST_HOLD=${G1_ESTOP_WAIST_HOLD:-true}
+      # START nach NOT-HALT: Arme fahren geplant in die Grundhaltung und gehen an
+      # den Onboard-Regler (0 = alt: schlaff bis GREIFEN).
+      - G1_ESTOP_ACK_RETURN_ARMS=${G1_ESTOP_ACK_RETURN_ARMS:-1}
+      - G1_ESTOP_DAMP_LEGS=${G1_ESTOP_DAMP_LEGS:-0}
+      # LAUFEN: Arme bleiben in ihrer Pose (false) oder parken in der Lauf-Pose (true).
+      - G1_WALK_PARK_ARMS=${G1_WALK_PARK_ARMS:-false}
+      # Loco-RPC-Dienst (Unitree: 'loco' bis ai_sport 8.1, 'sport' ab 8.2).
+      - G1_LOCO_SERVICE=${G1_LOCO_SERVICE:-sport}
+      # Walk-Modus beim Start (Startleiste/LAUFEN): 501 = Walk with waist, 500 = Walk.
+      - G1_WALK_FSM_ID=${G1_WALK_FSM_ID:-501}
+      # Bodenkontakt vor Walk: Knie-Last je Knie >= G1_KNEE_LOAD_MIN_NM (Nm).
+      # G1_GROUND_CHECK=fsm_mode = alt (am Kran wirkungslos), none = ohne Pruefung.
+      - G1_GROUND_CHECK=${G1_GROUND_CHECK:-knee_load}
+      - G1_KNEE_LOAD_MIN_NM=${G1_KNEE_LOAD_MIN_NM:-10.0}
+      # Konservative Walk-Limits fuer die ersten Tests (loco_client skaliert
+      # die normierten UI-/PS4-Kommandos damit).
+      - G1_MAX_VX=${G1_MAX_VX:-0.4}
+      - G1_MAX_VY=${G1_MAX_VY:-0.3}
+      - G1_MAX_VYAW=${G1_MAX_VYAW:-0.4}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - .:/ros2_ws/src/corvis:rw
+      - /dev/input:/dev/input      # PS4-Controller (evdev)
+      # Handy-Bedienung: BlueZ auf dem Host ueber den System-D-Bus + Geraeteliste
+      # der gekoppelten Handys (bleibt ueber Container-Neustarts erhalten).
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - ${HOME}/.config/corvis:/root/.config/corvis
+    command: >
+      bash -c "cd /ros2_ws &&
+               source /opt/ros/humble/setup.bash &&
+               source /ros2_ws/install/setup.bash &&
+               colcon build --packages-select corvis --symlink-install &&
+               source /ros2_ws/install/setup.bash &&
+               exec ros2 launch corvis bringup_real.launch.py"
+    # Beenden (Strg+C / docker compose down): `exec` macht ros2 launch zum
+    # Hauptprozess -> es bekommt das SIGTERM und gibt jedem Node SIGINT. Der
+    # arm_controller faehrt dann die Arme zurueck und rampt das arm_sdk-
+    # Gewicht 1->0 (sanfte Uebergabe an den Onboard-Regler). Ohne exec bekam
+    # die bash (PID 1) das Signal, ignorierte es, und nach 10 s riss SIGKILL
+    # alles ab. Die Frist deckt Rueckfahrt + Rampe + launch-Eskalation.
+    stop_grace_period: 20s

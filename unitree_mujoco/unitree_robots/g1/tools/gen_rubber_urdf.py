@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """URDF der Rubber-Hand (Unitree-Standardhand) fuer IK, Armplaner, Kollisions-Gate,
-Schwerkraft-Feedforward und RViz: g1pilot/description_files/urdf/g1_29dof_rubber.urdf.
+Schwerkraft-Feedforward und RViz: corvis/description_files/urdf/g1_29dof_rubber.urdf.
 
 Warum ein eigenes URDF (2026-12-03): Rubber lief bisher mit dem Inspire-URDF
 (gleicher TCP). Am echten Roboter stimmen damit aber Kollisionsmodell und Masse
@@ -168,7 +168,7 @@ def write_urdf(side_data):
         ET.SubElement(vis, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
         geo = ET.SubElement(vis, "geometry")
         ET.SubElement(geo, "mesh", {
-            "filename": f"package://g1pilot/description_files/meshes/hand_{NAME}_{side}_visual.STL"})
+            "filename": f"package://corvis/description_files/meshes/hand_{NAME}_{side}_visual.STL"})
         mat = ET.SubElement(vis, "material", {"name": f"hand_{NAME}"})
         ET.SubElement(mat, "color", {"rgba": gen._fmt(*COLOR)})
         for i in range(sd["n_col"]):
@@ -176,7 +176,7 @@ def write_urdf(side_data):
             ET.SubElement(col, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
             geo = ET.SubElement(col, "geometry")
             ET.SubElement(geo, "mesh", {
-                "filename": f"package://g1pilot/description_files/meshes/hand_{NAME}_{side}_col_{i:02d}.STL"})
+                "filename": f"package://corvis/description_files/meshes/hand_{NAME}_{side}_col_{i:02d}.STL"})
         j = ET.SubElement(root, "joint", {"name": f"{side}_hand_tool_joint", "type": "fixed"})
         ET.SubElement(j, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
         ET.SubElement(j, "parent", {"link": f"{side}_wrist_yaw_link"})

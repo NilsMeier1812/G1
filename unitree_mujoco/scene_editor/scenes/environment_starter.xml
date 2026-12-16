@@ -7,7 +7,7 @@
        dazu - hier also NICHT nochmal definieren. Nur die Objekte.
 
        Diese Datei bearbeitest du im Editor (./launch.sh) und waehlst sie beim
-       G1-Start (g1pilot/start.sh) aus. Mesh-Pfade relativ zu dieser Datei
+       G1-Start (corvis/start.sh) aus. Mesh-Pfade relativ zu dieser Datei
        (../meshes/...).
        ===================================================================== -->
 

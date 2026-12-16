@@ -117,7 +117,7 @@ class UnitreeSdk2Bridge:
         # die Regelrate an die Sim-Uhr gekoppelt, nicht an die Wall-Clock.
         self.cmd_seq = 0
         self.state_seq = 0
-        # Messpunkt fuer die Evaluation (V4, g1pilot/docs/71-A-Echtzeitfaktor.md):
+        # Messpunkt fuer die Evaluation (V4, corvis/docs/71-A-Echtzeitfaktor.md):
         # G1_EVAL_SIM_TIME=1 schreibt die Sim-Zeit [ms] in rt/lowstate.tick (sonst
         # ungenutzt, bleibt 0). Standard AUS -- aendert am Verhalten nichts.
         self.eval_sim_time = str(os.environ.get("G1_EVAL_SIM_TIME", "")).strip().lower() in (
