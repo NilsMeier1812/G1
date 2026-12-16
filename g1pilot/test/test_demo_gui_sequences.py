@@ -78,9 +78,9 @@ def reach(g):
     g.seq.tick()
 
 
-def test_default_mode_real_step_sim_auto(gui):
+def test_default_mode_step_in_sim_and_real(gui):
     dg, g, *_ = gui
-    expected = sr.MODE_AUTO if g.sim_mode else sr.MODE_STEP
+    expected = sr.MODE_STEP
     assert g.seq.mode == expected
     assert g.manip_panel.seq_mode_btns[expected].isChecked()
     assert not g.manip_panel.btn_next.isEnabled()

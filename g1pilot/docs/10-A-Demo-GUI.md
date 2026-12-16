@@ -198,8 +198,8 @@ steht oben neben *G1 · SIM* bzw. *G1 · REAL* (z. B. *G1 · REAL · Hand haken*
   es erst mit **Weiter** (GUI), am Handy oder mit **L3** am PS4-/Xbox-
   Controller (Controller vibriert kurz, sobald der Ablauf wartet). Der
   Umschalter wirkt auch während eines Ablaufs ab dem nächsten Schritt; so
-  hält man einen Ablauf am Stück an. Start: **real Schritt für Schritt, Sim
-  am Stück** (`G1_SEQUENCE_MODE=auto|step`).
+  hält man einen Ablauf am Stück an. Start: **Schritt für Schritt, in Sim
+  und real** (`G1_SEQUENCE_MODE=auto|step`).
 - **Abbruch**: `failed`/`rejected`/`cancelled` der laufenden Fahrt, NOT-HALT
   (GUI, Controller PS, Voll-Notaus, Handy), Stopp (Knopf
   „Bewegung stoppen“, Controller Kreuz, `/g1pilot/pose_store/cancel`),

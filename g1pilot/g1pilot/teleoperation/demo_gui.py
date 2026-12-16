@@ -109,8 +109,8 @@ DEMO_CATEGORY = os.environ.get("G1_DEMO_CATEGORY", "Demo")
 # Ablaeufe stehen im pose_store (Liste von Pose-Verweisen, Fenster »Posen &
 # Abläufe«). Speichern in eine Kategorie "Ablauf <Name>" haengt die Pose dort an.
 SEQUENCE_PREFIX = "Ablauf "
-# Ablauf-Modus beim Start: real Schritt fuer Schritt (jeder Schritt bestaetigt),
-# Sim am Stueck. G1_SEQUENCE_MODE=auto|step ueberschreibt.
+# Ablauf-Modus beim Start: Sim und real Schritt fuer Schritt (jeder Schritt
+# bestaetigt, wie im realen Betrieb). G1_SEQUENCE_MODE=auto|step ueberschreibt.
 SEQUENCE_MODE_ENV = "G1_SEQUENCE_MODE"
 # Knopf "Sichere Pose" faehrt diese gespeicherte Pose an.
 SAFE_POSE = os.environ.get("G1_SAFE_POSE", "Sichere_Pose")
@@ -198,7 +198,7 @@ def default_sequence_mode(sim):
     env = (os.environ.get(SEQUENCE_MODE_ENV) or "").strip().lower()
     if env in sr.MODE_TITLE:
         return env
-    return sr.MODE_AUTO if sim else sr.MODE_STEP
+    return sr.MODE_STEP
 
 
 class DemoNode(GuiNode):
